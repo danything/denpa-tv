@@ -5,6 +5,7 @@ import io.github.danything.denpatv.data.AppCookie
 import io.github.danything.denpatv.data.AribKey
 import io.github.danything.denpatv.data.CaptionFeed
 import io.github.danything.denpatv.data.CaptionFrame
+import io.github.danything.denpatv.data.CharacterType
 import io.github.danything.denpatv.data.DataFeed
 import io.github.danything.denpatv.data.DataFrame
 import io.github.danything.denpatv.data.DataKey
@@ -15,6 +16,7 @@ import io.github.danything.denpatv.data.DataPaths
 import io.github.danything.denpatv.data.DataRowButton
 import io.github.danything.denpatv.data.PageMessage
 import io.github.danything.denpatv.data.PlaybackInfo
+import io.github.danything.denpatv.data.TextRequest
 import io.github.danything.denpatv.data.VideoPlace
 import io.github.danything.denpatv.data.WebOrigin
 import io.github.danything.denpatv.data.dataKey
@@ -125,9 +127,12 @@ class DataBroadcastTest {
         assertEquals("3239123608", live["service"]!!.jsonPrimitive.content)
         assertEquals("true", live["open"]!!.jsonPrimitive.content)
         assertEquals("false", live["receive"]!!.jsonPrimitive.content)
+        // 文字入力はアプリのダイアログで受ける
+        assertEquals("true", live["textInput"]!!.jsonPrimitive.content)
         val recording = lenientJson.parseToJsonElement(DataPage.initRecording(12, open = false, receive = true, captions = false)) as JsonObject
         assertEquals("recording", recording["mode"]!!.jsonPrimitive.content)
         assertEquals("12", recording["recording"]!!.jsonPrimitive.content)
+        assertEquals("true", recording["textInput"]!!.jsonPrimitive.content)
         // denpa から届いた JSON はそのまま埋める
         assertEquals("""{"type":"data","message":{"type":"pmt","x":1}}""", DataPage.data("""{"type":"pmt","x":1}"""))
         assertEquals("""{"type":"notice","message":{"type":"card","id":"1"}}""", DataPage.notice("""{"type":"card","id":"1"}"""))
@@ -140,6 +145,25 @@ class DataBroadcastTest {
         assertEquals("""{"type":"channel","service":7}""", DataPage.channel(7))
         assertEquals("""{"type":"receive","on":false}""", DataPage.receive(false))
         assertEquals("""{"type":"captions","on":true}""", DataPage.captions(true))
+        // 打った字は JSON の文字列にして送る
+        assertEquals("山田\"", (lenientJson.parseToJsonElement(DataPage.textInput("山田\"")) as JsonObject)["value"]!!.jsonPrimitive.content)
+        assertEquals("""{"type":"textInput","value":null}""", DataPage.textInput(null))
+    }
+
+    @Test
+    fun 文字入力を読む() {
+        assertEquals(
+            PageMessage.TextInput(TextRequest("012", 7, CharacterType.NUMBER, password = true)),
+            DataPage.parse("""{"type":"textInput","value":"012","maxLength":7,"characterType":"number","password":true}"""),
+        )
+        // 欠けたもの・読めない数・知らない種類は、空の値・40 字・縛り無し・伏せない
+        assertEquals(
+            PageMessage.TextInput(TextRequest("", 40, CharacterType.ALL, password = false)),
+            DataPage.parse("""{"type":"textInput","maxLength":0,"characterType":"later"}"""),
+        )
+        assertSame(PageMessage.TextInputClose, DataPage.parse("""{"type":"textInputClose"}"""))
+        assertEquals("10 字まで・全角ひらがな", TextRequest("", 10, CharacterType.HIRAGANA, false).hint)
+        assertEquals("40 字まで", TextRequest("", 40, CharacterType.ALL, false).hint)
     }
 
     @Test

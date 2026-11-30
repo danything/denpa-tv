@@ -54,6 +54,7 @@ import io.github.danything.denpatv.data.DataKeys
 import io.github.danything.denpatv.data.DataPage
 import io.github.danything.denpatv.data.DataRowButton
 import io.github.danything.denpatv.data.PageMessage
+import io.github.danything.denpatv.data.TextRequest
 import io.github.danything.denpatv.data.Unauthorized
 import io.github.danything.denpatv.data.VideoPlace
 import io.github.danything.denpatv.data.WebOrigin
@@ -93,6 +94,7 @@ class DataTime(val air: Long?, val pos: Long, val rate: Float, val paused: Boole
  *   denpa のオリジンにだけ渡し (`postWebMessage` の相手)、メインフレームが denpa のオリジンの外へ移る読み込みは断る
  * - WebView は `Authorization` を付けられないので、アクセストークンがあれば WebView を作るたびに Cookie を取り直して入れる (`POST api/device/web`)
  * - WebView はフォーカスを取らない。キーは映像が受けて、開いている間だけページへ渡す (`keyDown`・`keyUp`・`press`)
+ * - 文書の入力欄の文字入力は、アプリのダイアログで受ける (`typing`。`init` に `textInput` を付ける)。開いている間のキーはダイアログが受ける
  * - ページが `ready` を返さない (`READY_TIMEOUT_MS`)・エンジンを読めない (`failed`)・WebView が落ちたら、この画面では出さない (`broken`)
  */
 @Stable
@@ -114,6 +116,10 @@ class DataBroadcast internal constructor(private val base: URI) {
 
     /** 映像を置く場所 (ページの `video`) */
     var place by mutableStateOf<VideoPlace>(VideoPlace.Full)
+        private set
+
+    /** 文書が開いた文字入力 (ページの `textInput`)。null でなければダイアログを出す (`DataTextInput`) */
+    var typing by mutableStateOf<TextRequest?>(null)
         private set
 
     /** 映像の上に出しておく通知 (「データ取得中…」など。ページの `note`)。空なら出さない */
@@ -230,16 +236,16 @@ class DataBroadcast internal constructor(private val base: URI) {
         press(code)
     }
 
-    /** 押して離したキー (決定・戻る)。開いていなければ何もしない */
+    /** 押して離したキー (決定・戻る)。開いていない・文字入力を開いている間は何もしない */
     fun press(code: Int) {
-        if (!ready || !open) return
+        if (!ready || !open || typing != null) return
         send(DataPage.key(code, true))
         send(DataPage.key(code, false))
     }
 
     /** キーを押した。ページへ渡したら true (TV では使わない) */
     fun keyDown(keyCode: Int, repeatCount: Int): Boolean =
-        act(keys.down(keyCode, repeatCount, open = ready && open, canOpen = available || ready || broken))
+        act(keys.down(keyCode, repeatCount, open = ready && open && typing == null, canOpen = available || ready || broken))
 
     /** キーを離した。押したのをページへ渡していれば、離したのも渡して true */
     fun keyUp(keyCode: Int): Boolean = act(keys.up(keyCode))
@@ -249,6 +255,13 @@ class DataBroadcast internal constructor(private val base: URI) {
         DataKeyAction.Hold -> true
         DataKeyAction.D -> true.also { pressD() }
         is DataKeyAction.Send -> true.also { send(DataPage.key(action.code, action.down)) }
+    }
+
+    /** 文字入力の答えを返し、ダイアログを閉じる。決めた字か、取消なら null */
+    fun answerText(value: String?) {
+        if (typing == null) return
+        typing = null
+        send(DataPage.textInput(value))
     }
 
     /** WebView を捨てる (受信をやめる・画面が裏に回った・観るものが替わった) */
@@ -262,6 +275,7 @@ class DataBroadcast internal constructor(private val base: URI) {
         loaded = false
         open = false
         keyRow = false
+        typing = null
         requested = false
         place = VideoPlace.Full
         note = ""
@@ -294,8 +308,11 @@ class DataBroadcast internal constructor(private val base: URI) {
             is PageMessage.Open -> {
                 if (message.on && !open) hooks.flash(OPEN_HINT)
                 open = message.on
-                // 文書が自分で閉じた (d を受けない文書・Hybridcast のアプリの終わり)。列も消す
-                if (!message.on) keyRow = false
+                // 文書が自分で閉じた (d を受けない文書・Hybridcast のアプリの終わり)。列も消し、文字入力は取消として閉じる
+                if (!message.on) {
+                    keyRow = false
+                    answerText(null)
+                }
             }
             is PageMessage.Video -> place = message.place
             is PageMessage.Tune -> hooks.onTune(message.service)
@@ -303,6 +320,13 @@ class DataBroadcast internal constructor(private val base: URI) {
             is PageMessage.Captions -> hooks.onCaptions(message.on)
             is PageMessage.Note -> note = message.text
             is PageMessage.Toast -> hooks.flash(message.text)
+            is PageMessage.TextInput -> {
+                // キーはダイアログが受けるので、押したままのキーを離しても届かない。ページも押したキーを忘れている
+                keyRow = false
+                keys.clear()
+                typing = message.request
+            }
+            PageMessage.TextInputClose -> typing = null
         }
     }
 
@@ -649,6 +673,7 @@ fun DataBroadcastLayer(state: DataBroadcast) {
             }
         },
     )
+    state.typing?.let { DataTextInput(it, state::answerText) }
 }
 
 /** 映像を、データ放送が言う場所 (`VideoPlace.Rect`) に縮めて置く。ほかはそのまま (枠いっぱい) */

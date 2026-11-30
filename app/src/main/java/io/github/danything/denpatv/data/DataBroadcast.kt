@@ -116,6 +116,38 @@ sealed interface PageMessage {
 
     /** 1 回だけ出す通知 */
     data class Toast(val text: String) : PageMessage
+
+    /** 文書の入力欄で文字入力を開く */
+    data class TextInput(val request: TextRequest) : PageMessage
+
+    /** 開いた文字入力を閉じる (文書が替わった・フォーカスが外れた)。答えは返さない */
+    data object TextInputClose : PageMessage
+}
+
+/**
+ * 打てる字の種類 (ページの `textInput` の `characterType`。TR-B14 第二分冊 表 1-12)。`hint` は入力の画面に出す名前
+ * (denpa のブラウザのダイアログと同じ)。ここでは字を縛らず、決めた字をページが種類に合わせる
+ */
+enum class CharacterType(val key: String, val hint: String) {
+    ALL("all", ""),
+    NUMBER("number", "半角数字"),
+    ALPHABET("alphabet", "半角英字と記号"),
+    HANKAKU("hankaku", "半角英数字と記号"),
+    ZENKAKU("zenkaku", "全角"),
+    KATAKANA("katakana", "全角カタカナ"),
+    HIRAGANA("hiragana", "全角ひらがな"),
+    ;
+
+    companion object {
+        /** 知らない種類は縛り無し */
+        fun of(key: String?): CharacterType = entries.firstOrNull { it.key == key } ?: ALL
+    }
+}
+
+/** 文字入力で訊かれた欄 (ページの `textInput`)。`value` は欄のいまの値、`password` は打った字を伏せる欄か */
+data class TextRequest(val value: String, val maxLength: Int, val characterType: CharacterType, val password: Boolean) {
+    /** 欄の下に出す目安 (「10 字まで・全角ひらがな」) */
+    val hint: String get() = listOf("$maxLength 字まで", characterType.hint).filter { it.isNotEmpty() }.joinToString("・")
 }
 
 /**
@@ -136,6 +168,7 @@ object DataPage {
         put("open", open)
         put("receive", receive)
         put("captions", captions)
+        put("textInput", true)
     }.toString()
 
     fun initRecording(recording: Long, open: Boolean, receive: Boolean, captions: Boolean): String = buildJsonObject {
@@ -145,6 +178,7 @@ object DataPage {
         put("open", open)
         put("receive", receive)
         put("captions", captions)
+        put("textInput", true)
     }.toString()
 
     /**
@@ -177,6 +211,12 @@ object DataPage {
 
     fun captions(on: Boolean): String = """{"type":"captions","on":$on}"""
 
+    /** 文字入力の答え。決めた字か、取消なら null */
+    fun textInput(value: String?): String = buildJsonObject {
+        put("type", "textInput")
+        put("value", value)
+    }.toString()
+
     /** ページから届いた1通を読む。読めない・知らない `type` は null */
     fun parse(text: String?): PageMessage? {
         val obj = runCatching { lenientJson.parseToJsonElement(text ?: return null) as? JsonObject }.getOrNull() ?: return null
@@ -196,9 +236,22 @@ object DataPage {
             "captions" -> bool("on")?.let { PageMessage.Captions(it) }
             "note" -> PageMessage.Note(string("text") ?: "")
             "toast" -> string("text")?.takeIf { it.isNotBlank() }?.let { PageMessage.Toast(it) }
+            "textInput" -> PageMessage.TextInput(
+                TextRequest(
+                    value = string("value") ?: "",
+                    // 運用は 1〜40 字。無い・読めないときは 40 (denpa の bml/input.ts と同じ)
+                    maxLength = (obj["maxLength"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it >= 1 && it.isFinite() }?.toInt() ?: DEFAULT_MAX_LENGTH,
+                    characterType = CharacterType.of(string("characterType")),
+                    password = bool("password") ?: false,
+                ),
+            )
+            "textInputClose" -> PageMessage.TextInputClose
             else -> null
         }
     }
+
+    /** 文字入力の字の数が無い・読めないときの数 */
+    private const val DEFAULT_MAX_LENGTH = 40
 
     /** `rect` を読む。null は枠いっぱい、`"hidden"` は隠す、割合は 0〜1 に収める。幅・高さが 0 以下なら読み捨てる */
     private fun place(rect: kotlinx.serialization.json.JsonElement?): VideoPlace? = when (rect) {
