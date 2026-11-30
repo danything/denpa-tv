@@ -324,6 +324,8 @@ class DataBroadcast internal constructor(private val base: URI) {
                 // キーはダイアログが受けるので、押したままのキーを離しても届かない。ページも押したキーを忘れている
                 keyRow = false
                 keys.clear()
+                // 開いたままの前の欄には取消を返してから替える (ページは遅れた答えを捨てる)
+                answerText(null)
                 typing = message.request
             }
             PageMessage.TextInputClose -> typing = null

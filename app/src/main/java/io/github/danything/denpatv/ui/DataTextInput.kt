@@ -24,7 +24,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -45,14 +47,15 @@ import io.github.danything.denpatv.data.TextRequest
  */
 @Composable
 fun DataTextInput(request: TextRequest, onDone: (String?) -> Unit) {
-    // 文書が別の欄を開き直したら、打っていた字を捨てて新しい欄の値から
-    var text by remember(request) { mutableStateOf(request.value.take(request.maxLength)) }
-    val field = remember { FocusRequester() }
+    // 文書が別の欄を開き直したら、打っていた字を捨てて新しい欄の値から。字の数は変換を決めたあとで切る (変換中に切ると変換が途切れる)
+    var field by remember(request) { mutableStateOf(TextFieldValue(request.value.take(request.maxLength))) }
+    val text = field.text.take(request.maxLength)
+    val focus = remember { FocusRequester() }
     Dialog(onDismissRequest = { onDone(null) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // キーボードは窓 (Dialog) のもの
         val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(request) {
-            runCatching { field.requestFocus() }
+            runCatching { focus.requestFocus() }
             keyboard?.show()
         }
         Box(Modifier.ignoreHeldCenter().fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -65,8 +68,8 @@ fun DataTextInput(request: TextRequest, onDone: (String?) -> Unit) {
                 Text("文字の入力", style = MaterialTheme.typography.headlineSmall)
                 Text("データ放送に入れる文字", style = MaterialTheme.typography.titleSmall)
                 BasicTextField(
-                    value = text,
-                    onValueChange = { text = it.take(request.maxLength) },
+                    value = field,
+                    onValueChange = { field = if (it.composition == null && it.text.length > request.maxLength) TextFieldValue(it.text.take(request.maxLength), TextRange(request.maxLength)) else it },
                     singleLine = true,
                     textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
@@ -83,7 +86,7 @@ fun DataTextInput(request: TextRequest, onDone: (String?) -> Unit) {
                     ),
                     keyboardActions = KeyboardActions(onDone = { onDone(text) }),
                     modifier = Modifier
-                        .focusRequester(field)
+                        .focusRequester(focus)
                         .width(560.dp)
                         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
                         .padding(14.dp),
