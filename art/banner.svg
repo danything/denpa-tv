@@ -1,6 +1,6 @@
 <!--
   ランチャーのバナー (320x180dp) の元の絵。`pwsh scripts/banner.ps1` で app/src/main/res/drawable-xhdpi/banner.png (640x360) に描く。
-  ベクターのバナーでは Fire TV のホームにアイコンが出た。PNG なら出るかを確かめるために PNG にしている。
+  Android TV と Google TV のホームはこれを出す。Fire TV は横から入れたアプリにはバナーを使わず、アイコンを出す (v0.38.1 の PNG でも同じだった)。
   左に denpa の電波塔 (denpa の static/icon.svg) をアプリの青で、右に「denpa TV」。
   文字は Noto Sans Bold (SIL Open Font License) の字形を線にしたもの (端末の字体に頼らない)
 -->
