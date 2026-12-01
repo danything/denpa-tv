@@ -1,5 +1,5 @@
 # art/banner.svg を app/src/main/res/drawable-xhdpi/banner.png (640x360) に描く。
-# Windows の WPF で描くので、ほかに何も入れずに動く。読むのは art/banner.svg の <g> (translate と scale) と
+# Windows の WPF で描くので、Windows でだけ動く (ほかに何も入れなくてよい)。読むのは art/banner.svg の <g> (translate と scale) と
 # <path> (d・fill・stroke・stroke-width) だけ。線の端は丸める。
 #   pwsh scripts/banner.ps1
 Add-Type -AssemblyName PresentationCore, WindowsBase
