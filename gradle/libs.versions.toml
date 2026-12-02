@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 tv-material = "1.1.0"
 activity-compose = "1.13.0"
 navigation3 = "1.2.2"
