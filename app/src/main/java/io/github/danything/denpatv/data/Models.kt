@@ -141,9 +141,9 @@ val Recording.watched: Float?
  */
 val Recording.unwatched: Boolean get() = watchedAt == JsonNull && resumeMs == null
 
-/** ラベルにする形式の名前 (AV1 / H.264 / 元のTS)。並びは軽いものから */
+/** ラベルにする形式の名前 (AV1 / H.265 / H.264 / 元のTS)。並びは軽いものから */
 val Recording.codecLabels: List<String>
-    get() = listOf("av1" to "AV1", "h264" to "H.264", "mpeg2" to "元のTS")
+    get() = listOf("av1" to "AV1", "hevc" to "H.265", "h264" to "H.264", "mpeg2" to "元のTS")
         .filter { (codec, _) -> files.any { it.codec == codec } }
         .map { it.second }
 
@@ -162,7 +162,7 @@ data class RecordingDetail(
     val extended: Map<String, String> = emptyMap(),
 )
 
-/** 録画の出せるファイル。`source` は encoded / alt / ts、`codec` は av1 / h264 / mpeg2。使う鍵だけ (開くのは `playback` が選んだもの。`PlaybackPaths.file`) */
+/** 録画の出せるファイル。`source` は encoded / alt / ts、`codec` は av1 / hevc / h264 / mpeg2。使う鍵だけ (開くのは `playback` が選んだもの。`PlaybackPaths.file`) */
 @Immutable
 @Serializable
 data class RecordingFile(
