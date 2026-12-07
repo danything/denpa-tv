@@ -82,7 +82,7 @@ private fun rememberRecordingDetail(repo: Repository, recording: Recording, onUn
     return detail
 }
 
-/** 録画の詳細の中身。ラベルは形式 (AV1 / H.264 / 元のTS) と音声、録画中なら頭に「● 録画中」。観た位置があれば進行バー */
+/** 録画の詳細の中身。ラベルは形式 (AV1 / H.265 / H.264 / 元のTS) と音声、録画中なら頭に「● 録画中」。観た位置があれば進行バー */
 internal fun recordingFacts(recording: Recording, detail: RecordingDetail?, watched: Boolean = true): DetailFacts {
     val end = recording.durationMs?.let { recording.startAt + it } ?: recording.endAt
     val length = recording.durationMs ?: end?.minus(recording.startAt)
