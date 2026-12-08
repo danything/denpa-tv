@@ -176,6 +176,8 @@ private fun EewHandling(repo: Repository, backStack: NavBackStack<NavKey>) {
     fun openLive(serviceId: Long) {
         scope.launch {
             repo.app.settings.setLastService(serviceId)
+            // 手元の局の一覧に無ければ、開いたライブに一覧を取り直してもらう (取り直さないと一覧の先頭の局を映す)
+            if (repo.services.none { it.id == serviceId }) repo.servicesStale = true
             backStack.subList(1, backStack.size).clear()
             backStack.add(Live(System.nanoTime()))
         }

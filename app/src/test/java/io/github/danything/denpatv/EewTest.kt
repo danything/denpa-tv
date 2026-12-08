@@ -135,7 +135,20 @@ class EewTest {
     }
 
     @Test
-    fun 十分たったら消える() {
+    fun 発表が先の時刻の送り直しは受けた時刻から数える() {
+        // 端末の時計が遅れていても、10 分より長く出し続けない
+        val future = notice(replay = true).copy(at = "2027-01-15T09:00:00.000Z")
+        assertEquals(now, eewStep(emptyMap(), future, playing).alerts.getValue("eew:1").received)
+    }
+
+    @Test
+    fun まとめて閉じる() {
+        val two = eewStep(eewStep(emptyMap(), notice(tag = "eew:1"), playing).alerts, notice(tag = "eew:2"), playing).alerts
+        assertTrue(shownEew(closeEew(two, now), now).isEmpty())
+    }
+
+    @Test
+    fun 受けてから10分で消える() {
         val alerts = eewStep(emptyMap(), notice(), playing).alerts
         assertEquals(1, shownEew(alerts, now + EEW_KEEP_MS - 1).size)
         assertTrue(shownEew(alerts, now + EEW_KEEP_MS).isEmpty())

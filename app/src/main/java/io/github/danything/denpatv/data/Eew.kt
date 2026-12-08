@@ -8,8 +8,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 /*
- * **緊急地震速報の通知 (`api/events` の `eew`) を受けて、何をするかを決める** (純粋な関数。denpa の `src/lib/eew.ts` と同じ決まり。
- * denpa の docs/player.md「緊急地震速報」・docs/api.md「変化の通知」)。
+ * **緊急地震速報の通知 (`api/events` の `eew`) を受けて、何をするかを決める。** 純粋な関数で、決まりは denpa の `src/lib/eew.ts` と同じ。
+ * 詳しくは denpa の docs/player.md「緊急地震速報」と docs/api.md「変化の通知」。
  *
  * - 音を鳴らすのは、持っていない `tag` の、`replay` でない警報を受けたときだけ。続報・取消・`replay` では鳴らさない
  * - 切り替えるのは、サーバが `tune` を true にし、まだその `tag` で切り替えておらず、「警報を閉じる」も「元に戻す」も押しておらず、

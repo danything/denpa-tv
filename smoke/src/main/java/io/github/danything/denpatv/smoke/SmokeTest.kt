@@ -333,9 +333,12 @@ class SmokeTest {
         denpa.eew("eew:smoke-live")
         assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && FakeDenpa.EEW_BODY in windowTexts() })
         assertTrue("ライブで NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
-        assertTrue("「警報を閉じる」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in focusedTexts() })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowFocusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in windowFocusedTexts() })
         press(KeyEvent.KEYCODE_BACK)
         assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
+
+        // 戻るは文を閉じるだけで、ライブの画面は残る
+        awaitVideo(LIVE_COLOR)
 
         val file = "GET /api/recordings/${FakeDenpa.RECORDING_ID}/file"
         open("denpa://recording/${FakeDenpa.RECORDING_ID}")
@@ -344,15 +347,15 @@ class SmokeTest {
         denpa.eew("eew:smoke-recording")
         assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() })
         assertTrue("録画からライブの NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
-        assertTrue("「警報を閉じる」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in focusedTexts() })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowFocusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in windowFocusedTexts() })
         awaitVideo(LIVE_COLOR)
         // 「元に戻す」は「警報を閉じる」の右
         val files = denpa.requests.count { it == file }
-        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { "元に戻す" in focusedTexts() }
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { "元に戻す" in windowFocusedTexts() }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertTrue("「元に戻す」で録画に戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == file } > files })
         // 文は残り、「元に戻す」は消えて「警報を閉じる」にフォーカスが戻る
-        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && "警報を閉じる" in focusedTexts() })
+        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && "警報を閉じる" in windowFocusedTexts() })
         press(KeyEvent.KEYCODE_BACK)
         assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
     }
@@ -948,6 +951,22 @@ class SmokeTest {
                 for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
             }
             automation.windows.mapNotNull { it.root }.filter { it.packageName?.toString() == APP }.forEach(::walk)
+            return out
+        }
+
+        /**
+         * アプリの窓 (ダイアログも) すべてから、入力フォーカスのある部品とその中の文字。ダイアログを閉じたあとの古い Android (API 24・28) では
+         * `rootInActiveWindow` が空で返ることがあるので、窓を全部見る
+         */
+        private fun windowFocusedTexts(): List<String> {
+            val out = mutableListOf<String>()
+            fun walk(node: AccessibilityNodeInfo) {
+                node.text?.let { out += it.toString() }
+                node.contentDescription?.let { out += it.toString() }
+                for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
+            }
+            freshAutomation().windows.mapNotNull { it.root }.filter { it.packageName?.toString() == APP }
+                .mapNotNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.forEach(::walk)
             return out
         }
 

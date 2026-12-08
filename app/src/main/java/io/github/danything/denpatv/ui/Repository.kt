@@ -83,7 +83,7 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
      */
     var menuOnReturn = false
 
-    /** 緊急地震速報の文と状態 (画面をまたいで持つ。受けて切り替えるのは DenpaTv.kt の `Navigation`) */
+    /** 緊急地震速報の文と状態 (画面をまたいで持つ。受けて切り替えるのは DenpaTv.kt の `EewHandling`) */
     val eew = EewAlerts()
 
     /** 手元に置く番組表 (番組表の画面から観に行って戻っても残す) */
@@ -236,7 +236,7 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
             }
             // ライブの画面が受ける (その局を映していれば)
             is DenpaEvent.Yielded -> {}
-            // 画面の外 (DenpaTv.kt の `Navigation`) が受ける
+            // 画面の外 (DenpaTv.kt の `EewHandling`) が受ける
             is DenpaEvent.Eew -> {}
         }
     }

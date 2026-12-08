@@ -1,5 +1,6 @@
 package io.github.danything.denpatv.ui
 
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,7 +67,7 @@ interface EewScreen {
 
 /**
  * **緊急地震速報の文と状態を、画面の外に持つ** (決め方は `eewStep`)。繋いでいる間ずっとあるので (`Repository`)、
- * 録画からライブへ移っても、裏に回って戻っても消えない。受けて切り替えるのは `Navigation` (DenpaTv.kt)
+ * 録画からライブへ移っても、裏に回って戻っても消えない。受けて切り替えるのは DenpaTv.kt の `EewHandling`
  */
 class EewAlerts {
     var alerts by mutableStateOf<Map<String, EewHeld>>(emptyMap())
@@ -161,7 +162,10 @@ fun EewDialog(alerts: EewAlerts, onUndo: () -> Unit) {
     Dialog(onDismissRequest = { alerts.close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // 映像を暗くしない
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
+        SideEffect {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window?.setDimAmount(0f)
+        }
         // 窓ができてからフォーカスできるまで何フレームか試す。「元に戻す」を押して消えたときも「警報を閉じる」へ戻す
         val undoable = alerts.undoable
         LaunchedEffect(undoable) {
