@@ -13,7 +13,7 @@ import java.net.URI
 /**
  * **字幕の1枚。** 放送の字幕は Media3 ではデコードしないので、denpa がデコードした**文字の配置** (0x22。`CaptionPage`) を
  * `GET api/services/<id>/captions` (ライブ) / `GET api/recordings/<id>/captions?from=<秒>` (追っかけ・録画) で受け取る
- * (denpa の docs/api.md「元のTSの字幕」)。
+ * (denpa の docs/api.md「元の TS の字幕」)。
  *
  * **放送の PTS** が付いてくる。映像の PTS がそこを過ぎたら重ね、次が来るまで出しておく (`runs` が空の1枚が来たら消える)。
  * 映像の PTS は Media3 が 0 に寄せているので、足し戻して比べる (`Pts`)
@@ -115,7 +115,7 @@ object CaptionFeed {
         return CaptionFrame.Clock(ClockNotice(at, unixMs.toLong()))
     }
 
-    /** 断られた。404 はライブなら「まだ流していない」(映像を開いた直後)、録画なら「元のTSが無い」。データ放送のエンドポイントも同じ */
+    /** 断られた。404 はライブなら「まだ流していない」(映像を開いた直後)、録画なら「元の TS が無い」。データ放送のエンドポイントも同じ */
     class Refused(val code: Int) : IOException("取得できません (HTTP $code)")
 
     /** 繋ぐ。`token` があれば `Authorization: Bearer` を付ける。401 は `Unauthorized`、ほかの失敗は `Refused` */
@@ -194,7 +194,7 @@ object CaptionPaths {
     fun live(live: String): String? =
         live.substringBefore('?').takeIf { it.endsWith("/live") }?.let { it.removeSuffix("/live") + "/captions" }
 
-    /** 追っかけ・録画 (元のTS)。リクエストするときに `query` を付ける */
+    /** 追っかけ・録画 (元の TS)。リクエストするときに `query` を付ける */
     fun recording(id: Long): String = "api/recordings/$id/captions"
 
     /** エンコード済みの録画の字幕まるごと (文字の配置)。字幕を持たない録画は 404 */

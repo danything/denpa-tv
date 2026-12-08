@@ -40,7 +40,7 @@ class ChaseTest {
         )
     }
 
-    /** 録画中は追っかけ。録り終えて元のTSだけ残っているものは、ふつうのファイルで観る */
+    /** 録画中は追っかけ。録り終えて元の TS だけ残っているものは、ふつうのファイルで観る */
     @Test
     fun 録画中だけ追っかけで観る() {
         val json = Json { ignoreUnknownKeys = true }

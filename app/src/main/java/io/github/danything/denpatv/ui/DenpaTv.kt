@@ -133,7 +133,7 @@ private fun Navigation(app: DenpaApp, base: java.net.URI, token: String?, link: 
             entry<Live> { LivePlayerScreen(repo, onLeave = { backStack.removeAt(backStack.lastIndex) }, onUnauthorized = unauthorized) }
             entry<Watch> { key ->
                 val leave = { backStack.removeAt(backStack.lastIndex); Unit }
-                // 録画中は追っかけ (伸びている元のTSを denpa に流してもらう)、録り終えたものはファイルで
+                // 録画中は追っかけ (伸びている元の TS を denpa に流してもらう)、録り終えたものはファイルで
                 // 「最初から」は続きの位置を持たないものとして開く (頭から流し、観た位置はいつもどおり預ける)
                 // 追っかけの途中でエンコードが終わったら、読み直した録画 (続きはそこまで観た位置) に替えてファイルで続ける
                 val opened = remember(key) {

@@ -1172,7 +1172,7 @@ private fun guideFacts(repo: Repository, service: GuideService, program: GuidePr
         badge = reservation?.let { ReservationState.label(it.state) },
         badgeColors = reservation?.let { stateColors(it.state).let { (bg, fg) -> if (bg == Color.Transparent) Palette.SurfaceRaised to Palette.Text else bg to fg } },
         progress = if (airing) (now - program.startAt) to (program.endAt - program.startAt) else null,
-        progressLabel = if (airing) "あと${((program.endAt - now) + 59_999) / 60_000}分" else null,
+        progressLabel = if (airing) "あと ${((program.endAt - now) + 59_999) / 60_000} 分" else null,
         description = info?.description?.ifEmpty { null } ?: program.description,
         extended = info?.extended.orEmpty(),
         logo = repo.url(service.logo),

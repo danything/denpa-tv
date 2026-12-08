@@ -149,9 +149,9 @@ class SpeedTest {
         assertEquals("1.25", fast.label)
         assertNull(fast.icon)
         assertEquals(true, fast.on)
-        assertEquals("再生の速さ 1.25倍", fast.description)
+        assertEquals("再生の速さ 1.25 倍", fast.description)
         assertEquals("2", io.github.danything.denpatv.ui.speedControl(2f) {}.label)
-        assertEquals("再生の速さ 2倍", io.github.danything.denpatv.data.speedDescription(2f))
+        assertEquals("再生の速さ 2 倍", io.github.danything.denpatv.data.speedDescription(2f))
     }
 
     @org.junit.Test

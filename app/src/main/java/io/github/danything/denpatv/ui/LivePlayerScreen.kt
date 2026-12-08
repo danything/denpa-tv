@@ -845,7 +845,7 @@ private fun describe(service: Service, quality: String): AnnotatedString = build
         appendBroadcast(now.title)
         append("  ")
     }
-    append("あと${now.remainingMinutes(System.currentTimeMillis())}分")
+    append("あと ${now.remainingMinutes(System.currentTimeMillis())} 分")
 }
 
 private const val LIVE_HINT = "左右で局を切り替え・決定か下でメニュー・上で局の列・決定の長押しで番組"

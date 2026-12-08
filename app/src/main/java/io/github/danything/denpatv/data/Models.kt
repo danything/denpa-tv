@@ -115,9 +115,9 @@ data class Recording(
     val watchedAt: JsonElement = JsonNull,
     /** 予定の終わり (UNIX ミリ秒)。追っかけで観た位置を預けるときの尺に使う */
     val endAt: Long? = null,
-    /** いま録っている。`files` は伸びている元のTSだけなので、`chase` で観る */
+    /** いま録っている。`files` は伸びている元の TS だけなので、`chase` で観る */
     val recording: Boolean = false,
-    /** 追っかけ再生のエンドポイント (`api/recordings/<id>/chase`)。元のTSがある間だけ */
+    /** 追っかけ再生のエンドポイント (`api/recordings/<id>/chase`)。元の TS がある間だけ */
     val chase: String? = null,
     /** CM 飛ばしを観はじめに入れてよいか (ロゴでの判定に失敗した録画は false)。無ければ入れてよい */
     val cmReliable: Boolean = true,
@@ -141,16 +141,16 @@ val Recording.watched: Float?
  */
 val Recording.unwatched: Boolean get() = watchedAt == JsonNull && resumeMs == null
 
-/** ラベルにする形式の名前 (AV1 / H.265 / H.264 / 元のTS)。並びは軽いものから */
+/** ラベルにする形式の名前 (AV1 / H.265 / H.264 / 元の TS)。並びは軽いものから */
 val Recording.codecLabels: List<String>
-    get() = listOf("av1" to "AV1", "hevc" to "H.265", "h264" to "H.264", "mpeg2" to "元のTS")
+    get() = listOf("av1" to "AV1", "hevc" to "H.265", "h264" to "H.264", "mpeg2" to "元の TS")
         .filter { (codec, _) -> files.any { it.codec == codec } }
         .map { it.second }
 
-/** 長さ (30分、1時間30分) */
+/** 長さ (30 分、1 時間 30 分。ブラウザの denpa と同じ) */
 fun durationLabel(ms: Long): String {
     val minutes = (ms + 30_000) / 60_000
-    return if (minutes < 60) "${minutes}分" else "${minutes / 60}時間" + if (minutes % 60 == 0L) "" else "${minutes % 60}分"
+    return if (minutes < 60) "$minutes 分" else "${minutes / 60} 時間" + if (minutes % 60 == 0L) "" else " ${minutes % 60} 分"
 }
 
 /**

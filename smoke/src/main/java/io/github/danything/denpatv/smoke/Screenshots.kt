@@ -44,13 +44,13 @@ class Screenshots {
             val launch = (instrumentation.context.packageManager.getLeanbackLaunchIntentForPackage(APP) ?: error("$APP が入っていません"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             instrumentation.context.startActivity(launch)
-            await("繋ぐ画面が出ません") { "繋ぐ" in texts() }
+            await("繋ぐ画面が出ません") { "接続" in texts() }
             SystemClock.sleep(SETTLE_MS)
             shot("setup")
             val field = node { it.isEditable } ?: error("URL を入れる欄がありません: ${texts()}")
             val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, denpa.url) }
             assertTrue("URL を入れられません", field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text))
-            click("繋ぐ")
+            click("接続")
 
             recordings()
             live(denpa)
