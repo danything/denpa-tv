@@ -1,21 +1,21 @@
 # 使っているライブラリと、選んだ理由
 
-調べた日: 2026-10-04 (エミュレータで動かすテストは 2026-10-05)。バージョンは Google Maven / Maven Central の `maven-metadata.xml` と各公式の
-リリースノートで確かめたもの。**依存は少なく**を基本にして、入れるものは1つずつ理由を書く。
+選んだ日: 2026-10-04 (エミュレータで動かすテストは 2026-10-05)。**依存は少なく**を基本にして、入れるものは1つずつ理由を書く。
+いま使っているバージョンは `gradle/libs.versions.toml` と `gradle/wrapper/gradle-wrapper.properties` にあり、Renovate が上げる (ここには書かない)。
 
 ## 土台 (Android / AndroidX)
 
-| もの | バージョン | メモ |
-| --- | --- | --- |
-| Android Gradle Plugin | 9.4.1 | 2026-09 の安定バージョン。Gradle 9.6 以上・JDK 17 以上・compileSdk は 37 まで ([AGP 9.4 リリースノート](https://developer.android.com/build/releases/agp-9-4-0-release-notes))。AGP 9 は Kotlin を内蔵しているので `org.jetbrains.kotlin.android` は付けない |
-| Gradle | 9.8.1 | 2026-10 時点の最新 ([services.gradle.org](https://services.gradle.org/versions/current)) |
-| Kotlin (Compose / serialization のコンパイラプラグイン) | 2.4.21 | Maven Central の最新の安定バージョン |
-| Compose BOM | 2026.09.00 | |
-| Compose for TV (`androidx.tv:tv-material`) | 1.1.0 | 2026-05-06 の安定バージョン ([リリースノート](https://developer.android.com/jetpack/androidx/releases/tv))。TV 向けのフォーカスの見せ方 (拡大・縁取り) を持つ Card / Button / ListItem / Surface と、いちばん上の **NavigationDrawer** を使う。Android TV のデザインの指針は、行き先を 5〜6 までのナビゲーション ドロワーにまとめ、畳んだ状態 (アイコンだけの列) も見せるよう勧めていて、NavigationDrawer / ModalNavigationDrawer はどちらも実験扱いではない ([ナビゲーション ドロワーの指針](https://developer.android.com/design/ui/tv/guides/components/navigation-drawer)、2026-10-04 に確認)。メニューの3つのアイコンは Material Symbols、再生の操作ボタンのアイコンは Material Icons (どちらも Apache License 2.0) を vector drawable として置いた (アイコンのライブラリは入れない) |
-| `androidx.tv:tv-foundation` | **使わない** | TV 用の Lazy レイアウトは alpha11 で非推奨、alpha12 で削除済み。普通の Compose の `LazyRow` / `LazyColumn` で足りる (同ノート) |
-| Navigation 3 (`androidx.navigation3`) | 1.2.0 | 戻る履歴をただのリストとして持つ Compose 向けの新しい Navigation。行き先は `@Serializable` のクラス。**minSdk 24 を求める** ので、アプリの minSdk もこれに合わせた |
-| DataStore Preferences | 1.2.1 | 繋ぐ先 (とアクセストークン)・ライブの画質と最後に観た局・CM を飛ばすか・録画の速さ・字幕・実況を流すか・音声 (名前とデュアルモノの側)・データ放送を自動で受信するか・アップデートを確かめた時刻を覚える。SharedPreferences の後継 |
-| Media3 (ExoPlayer) | 1.11.1 | 2026-09-10 の安定バージョン ([リリースノート](https://developer.android.com/jetpack/androidx/releases/media3))。minSdk 23。入れるのは `media3-exoplayer` と、映像の面 (`PlayerSurface`) の `media3-ui-compose` だけ (View の `media3-ui` は入れない。字幕は自分で描く) |
+| もの | メモ |
+| --- | --- |
+| Android Gradle Plugin | AGP 9 は Kotlin を内蔵しているので `org.jetbrains.kotlin.android` は付けない。JDK 17 以上 |
+| Gradle | |
+| Kotlin (Compose / serialization のコンパイラプラグイン) | Kotlin 本体と同じバージョンにそろえる (`renovate.json`) |
+| Compose BOM | |
+| Compose for TV (`androidx.tv:tv-material`) | TV 向けのフォーカスの見せ方 (拡大・縁取り) を持つ Card / Button / ListItem / Surface と、いちばん上の **NavigationDrawer** を使う ([リリースノート](https://developer.android.com/jetpack/androidx/releases/tv))。Android TV のデザインの指針は、行き先を 5〜6 までのナビゲーション ドロワーにまとめ、畳んだ状態 (アイコンだけの列) も見せるよう勧めていて、NavigationDrawer / ModalNavigationDrawer はどちらも実験扱いではない ([ナビゲーション ドロワーの指針](https://developer.android.com/design/ui/tv/guides/components/navigation-drawer)、2026-10-04 に確認)。メニューの3つのアイコンは Material Symbols、再生の操作ボタンのアイコンは Material Icons (どちらも Apache License 2.0) を vector drawable として置いた (アイコンのライブラリは入れない) |
+| `androidx.tv:tv-foundation` | **使わない**。TV 用の Lazy レイアウトは alpha11 で非推奨、alpha12 で削除済み。普通の Compose の `LazyRow` / `LazyColumn` で足りる (同ノート) |
+| Navigation 3 (`androidx.navigation3`) | 戻る履歴をただのリストとして持つ Compose 向けの新しい Navigation。行き先は `@Serializable` のクラス。**minSdk 24 を求める** ので、アプリの minSdk もこれに合わせた |
+| DataStore Preferences | 繋ぐ先 (とアクセストークン)・ライブの画質と最後に観た局・CM を飛ばすか・録画の速さ・字幕・実況を流すか・コメントの一覧を出すか・音声 (名前とデュアルモノの側)・データ放送を自動で受信するか・アップデートを確かめた時刻と、許可の画面へ送ったバージョンを覚える。SharedPreferences の後継 |
+| Media3 (ExoPlayer) | minSdk 23 ([リリースノート](https://developer.android.com/jetpack/androidx/releases/media3))。入れるのは `media3-exoplayer` と、映像の面 (`PlayerSurface`) の `media3-ui-compose` だけ (View の `media3-ui` は入れない。字幕は自分で描く) |
 
 ### minSdk 24 (Android 7.0)
 
@@ -73,14 +73,14 @@ Media3 の [ネットワーク スタックのページ](https://developer.andro
 アプリで1つを使い回す (`DenpaApp.engineHttp`)。
 
 → **API の JSON は OS の HttpURLConnection** (`data/Http.kt`、IO の上で呼ぶ。時間切れは接続 10 秒・
-読み 30 秒と書いてある)。呼ぶのは局と録画の一覧・録画の観方とチャプターと状態 (`playback`・`chapters`・`api/recordings/<id>`)・番組の中身 (`detail`・`api/programs/<id>`)・観た位置・いまの番組の録画・録画の削除・`health`・テレビの登録 (`api/device/*`) くらい。
+読み 30 秒と書いてある)。呼ぶのは局と録画の一覧・録画の観方とチャプターと状態・番組の中身・番組表と予約・観た位置・録画の削除・観るときの決まり (`api/playback/options`)・実況の NG ワードと勢い・`health`・テレビの登録とデータ放送の Cookie (`api/device/*`) など。
 元の TS の字幕 (`api/…/captions`、長さ付きのフレームが続く本文) も同じ HttpURLConnection で読み続ける (`data/Captions.kt`)。エンコード済みの録画の字幕 (`captions.json`) も同じ。
 
 → **アプリの中のアップデート (GitHub のリリースを引く・APK を取る) も HttpURLConnection** (`data/Update.kt`)。入れるのは OS の
 `PackageInstaller` のセッション (`Updater.kt`)。アップデートのライブラリは入れない。
 
 → **denpa の通知 (`api/events`、Server-Sent Events) も HttpURLConnection** で読む (`data/Sse.kt`)。EventSource の
-ライブラリ (OkHttp の `okhttp-sse` など) は入れない。行の読み分けは数十行で、60 秒何も届かなければ死んだ繋ぎと見なすのは
+ライブラリ (OkHttp の `okhttp-sse` など) は入れない。行の読み分けは数十行で、60 秒何も届かなければ切れた接続とみなすのは
 読みの時間切れ (`readTimeout`) で足りる。繋ぐのはアプリが前に出ている間だけで、Compose の `LifecycleStartEffect`
 (`androidx.lifecycle:lifecycle-runtime-compose`。Compose UI が既に引いているので依存は増えない) で Activity に沿わせる
 (`ProcessLifecycleOwner` の `lifecycle-process` は使わない)。
@@ -98,11 +98,11 @@ OkHttp (と Retrofit / Ktor) を採らない理由:
 **キャッシュ (`CacheDataSource`) は使わない。** ライブは流しっぱなしの1本で、溜めても二度と読まない。
 録画は LAN の denpa から読むので、端末に溜めても速くならず、テレビの少ない容量を食うだけ。
 
-### JSON: kotlinx.serialization 1.11.0
+### JSON: kotlinx.serialization
 
 | 候補 | バージョン (日付) | 見たところ |
 | --- | --- | --- |
-| **kotlinx.serialization** | 1.11.0 (1.12.0-RC が 2026-09) | Kotlin のコンパイラプラグインで直列化のコードを作る。反射も KSP も要らない。**Navigation 3 の行き先にも同じ `@Serializable` を使う**ので、どのみち入る |
+| **kotlinx.serialization** | 1.11.0 (2026-10-04 に調べたとき) | Kotlin のコンパイラプラグインで直列化のコードを作る。反射も KSP も要らない。**Navigation 3 の行き先にも同じ `@Serializable` を使う**ので、どのみち入る |
 | Moshi | 1.15.2 (2024-12) | codegen には KSP が要る。最後のリリースから2年近く動いていない |
 
 → **kotlinx.serialization**。知らない鍵は無視する設定にしてある (denpa は JSON に鍵を足すことがある)。
@@ -112,7 +112,7 @@ OkHttp (と Retrofit / Ktor) を採らない理由:
 **2026-10-04 に Coil を外した。** 出すのは局ロゴと録画のポスターだけ (小さい画像) で、
 要るのは「出す大きさに縮めて読む」と「読んだものを覚えておく」の2つ。どちらも Android の
 [大きな画像を効率よく読み込む](https://developer.android.com/topic/performance/graphics/load-bitmap) の
-やり方 (`inSampleSize` で 2 の冪に縮める) と `LruCache` で 60 行ほどに収まる (`data/Images.kt`、
+やり方 (`inSampleSize` で 2 の冪に縮める) と `LruCache` で足りる (`data/Images.kt`、
 `ui/RemoteImage.kt`)。Coil 3.6.3 / Glide 5 の持つディスクキャッシュ・変換・GIF などは使わない。
 
 録画の一覧の上に敷く大きな画像 (フォーカスしている録画のポスター) と、詳細の後ろのうすい画像も同じもので出す。
@@ -208,7 +208,7 @@ OS の `android.webkit.WebView` で映像の上に透明に重ねて出す (`ui/
 
 → **入れない**。持つものが数個しかなく、追いやすさを取った。
 
-### コルーチン: kotlinx-coroutines-android 1.11.0
+### コルーチン: kotlinx-coroutines-android
 
 DataStore と通信の待ちに使う。AndroidX が既に依存しているので、バージョンを明示しているだけ。
 
@@ -230,7 +230,7 @@ DataStore と通信の待ちに使う。AndroidX が既に依存しているの�
   リリースの ttf をバージョン (タグ) で留めて取り、同じリリースの SHA256SUMS で照らす。バージョンは denpa の Dockerfile の `DENPA_FONT_VERSION` と揃え、
   Renovate が新しいリリースのタグを上げる (`renovate.json` の customManagers)
 - APK には縮めずに入れる (`noCompress += "ttf"`)。`Typeface.createFromAsset` が APK の中をそのまま mmap し、展開した写しをメモリに持たない。
-  読むのはアプリを開いたときに1度だけ、画面の糸の外で。読み終えるまで・読めなければ (取ってこずにビルドしたもの) 端末の字で描く
+  読むのはアプリを開いたときに1度だけ、メインスレッドの外で。読み終えるまで・読めなければ (取ってこずにビルドしたもの) 端末の字で描く
 - denpa の `api/font/denpa-font.woff2` からは取らない (配っているのはブラウザ向けの woff2 で、Android の Typeface は読めない)
 - 許諾は SIL OFL 1.1 (元の BIZ UDゴシック (モリサワ) と同じ。原文は denpa-font の README)。
   字幕・データ放送・番組表で使う字 (denpa の字の表から作る) に絞ってある

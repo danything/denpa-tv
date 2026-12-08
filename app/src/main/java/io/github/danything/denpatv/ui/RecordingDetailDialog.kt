@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  * - 削除はブラウザの denpa と同じ2回押し
  * - 説明は別の API (`api/recordings/<id>/detail`) から開いたときに取る。取れなければ出さない
  * - **録画は番組表の API (`api/programs/<id>`) を引かない。** 番組表の行は終わると消え・入れ替わり、番組 ID も使い回されるので、
- *   録り始めに写した録画自身の中身 (`detail`) だけを出す (番組表を引くのはライブの詳細だけ)
+ *   録り始めに写した録画自身の中身 (`detail`) だけを出す (番組表を引くのはライブと番組表の詳細だけ)
  */
 @Composable
 fun RecordingDetailDialog(

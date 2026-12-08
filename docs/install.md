@@ -8,7 +8,7 @@ Play ストアにはまだ無いので、パソコンから **adb** でインス
 ## まとめて1行で
 
 テレビの準備 (下の 3.) が済んでいれば、次の1行で APK のダウンロード (ハッシュ照合つき)・接続・インストール・起動まで進みます。
-adb が無ければ Google の platform-tools を一時的な場所にダウンロードして使います (パソコンにはインストールしません)。
+adb が無ければ Google の platform-tools をキャッシュのフォルダ (`~/.cache/denpa-tv`、Windows は `%LOCALAPPDATA%\denpa-tv`) にダウンロードして使います (パソコンにはインストールしません)。
 
 ```sh
 # macOS / Linux

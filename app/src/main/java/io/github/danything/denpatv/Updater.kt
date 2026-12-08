@@ -45,7 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /** アップデートのいま。録画の一覧の頭の1行と設定の画面が出す */
 sealed interface UpdateState {
     data object Idle : UpdateState
-    /** 設定で「確かめる」を押した */
+    /** 設定の「バージョン」を押した (すぐ確かめる) */
     data object Checking : UpdateState
     /** 新しいバージョンは無い (`latest` は見えたいちばん新しいバージョン。リリースが無ければ null) */
     data class UpToDate(val latest: String?) : UpdateState
@@ -157,7 +157,7 @@ const val CONFIRM_GRACE_MS = 3_000L
  * 押すと PackageInstaller のセッションで入れる (リリースは同じ鍵で署名しているので上書きで入る)。
  * 照らした APK は cache にバージョンごとに置き、開き直しても (ハッシュを計り直して合えば) 取り直さない。
  * 開いたときの確かめと裏の取り込みは、届かなくても黙っている (ログだけ。次に確かめたときに取り直す)。
- * 何度も取れなければ「アップデート (v0.4.0)」を出し、押したら取ってくる。設定の「確かめる」は出す
+ * 何度も取れなければ「アップデート (v0.4.0)」を出し、押したら取ってくる。設定の「バージョン」のボタンで確かめたときは出す
  */
 class Updater(private val app: DenpaApp) {
     val current: String = BuildConfig.VERSION_NAME
@@ -330,7 +330,7 @@ class Updater(private val app: DenpaApp) {
     private fun settled(state: UpdateState) = state is UpdateState.Idle || state is UpdateState.Checking ||
         state is UpdateState.UpToDate || state is UpdateState.CheckFailed || state is UpdateState.Available || state is UpdateState.Ready
 
-    /** 何もしていなければ `next` にする。開いたときと「確かめる」が重なっても、2本取らない */
+    /** 何もしていなければ `next` にする。開いたときと設定の「バージョン」が重なっても、2本取らない */
     private fun claim(next: UpdateState): Boolean {
         while (true) {
             val now = _state.value
