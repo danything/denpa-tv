@@ -6,7 +6,7 @@
 #   引数:
 #     <テレビの IP>[:ポート]             adb connect する先 (ポートの既定は 5555)
 #     -Pair <IP>:<ポート> -Code <コード>  Android 11 以降の「ワイヤレス デバッグ」で、先にペア設定する
-#     -Version v0.2.0                     インストールする版 (既定は最新のリリース。プレリリースを含む)
+#     -Version v0.2.0                     インストールするバージョン (既定は最新のリリース。プレリリースを含む)
 #
 # テレビ側で先に済ませておくこと (開発者向けオプション・USB / ネットワーク デバッグ) は docs/install.md。
 # adb が無ければ Google の platform-tools を %LOCALAPPDATA%\denpa-tv に取ってきて使う (入れはしない)。
@@ -44,7 +44,7 @@ function Install-DenpaTv([string]$Target, [string]$Pair, [string]$Code, [string]
     $release = if ($Version) {
         Invoke-RestMethod "https://api.github.com/repos/$repo/releases/tags/$Version"
     } else {
-        # 試し版 (prerelease) も含めて、いちばん新しいもの
+        # プレリリースも含めて、いちばん新しいもの
         @(Invoke-RestMethod "https://api.github.com/repos/$repo/releases?per_page=1")[0]
     }
     $asset = $release.assets | Where-Object { $_.name -like '*.apk' } | Select-Object -First 1

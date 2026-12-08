@@ -21,7 +21,7 @@ import java.net.URI
  * テレビを denpa に登録して受け取ったアクセストークンを `Authorization: Bearer` で付ける (`token`、docs/pairing.md)
  */
 class DenpaApi(
-    /** 答えの形式が思っていたのと違うとき (denpa の版のずれ)。止めずに言うだけ */
+    /** 答えの形式が思っていたのと違うとき (denpa のバージョンのずれ)。止めずに言うだけ */
     private val warn: (String) -> Unit = { Log.w(TAG, it) },
     /** 後ろに置く (`DenpaApi { token }` と書けるように) */
     private val token: () -> String? = { null },
@@ -69,7 +69,7 @@ class DenpaApi(
         val body = runCatching { lenientJson.decodeFromString(RecordResponse.serializer(), res.text()) }.getOrNull()
         when {
             res.ok && body?.recorded != null -> RecordResult.Recorded(body.recorded, body.reserved)
-            // 通ったのに答えが読めない (版のずれ?)。予約できたかは分からない
+            // 通ったのに答えが読めない (バージョンのずれ?)。予約できたかは分からない
             res.ok -> RecordResult.Failed("denpa の応答を読めません (${res.code})")
             else -> RecordResult.Failed(body?.message ?: "${res.code}")
         }
@@ -147,7 +147,7 @@ class DenpaApi(
         if (res.code == 404) return@withContext PlaybackLookup.Missing
         if (!res.ok) return@withContext PlaybackLookup.Failed("denpa が答えません (${res.code})")
         runCatching { lenientJson.decodeFromString(PlaybackInfo.serializer(), res.text()) }.getOrNull()?.let { PlaybackLookup.Found(it) }
-            ?: PlaybackLookup.Failed("denpa の応答を読めません").also { warn("playback の答えを読めません (denpa の版のずれ?)") }
+            ?: PlaybackLookup.Failed("denpa の応答を読めません").also { warn("playback の答えを読めません (denpa のバージョンのずれ?)") }
     }
 
     /**
@@ -180,17 +180,17 @@ class DenpaApi(
      */
     suspend fun jikkyoNg(base: URI): List<String> = withContext(Dispatchers.IO) {
         val res = call(base, "api/jikkyo/ng")?.takeIf { it.ok } ?: return@withContext emptyList()
-        JikkyoNg.parse(res.text()) ?: emptyList<String>().also { warn("実況の NG ワードの形式が違います (denpa の版のずれ?): ${res.text().take(200)}") }
+        JikkyoNg.parse(res.text()) ?: emptyList<String>().also { warn("実況の NG ワードの形式が違います (denpa のバージョンのずれ?): ${res.text().take(200)}") }
     }
 
     /**
      * 局の勢い (`GET api/jikkyo/ranking`)。局の ID → 1 分あたりのコメント数。放送中のスレッドがある局だけ。
-     * 読めない (`503`・世帯の設定がオフの `403`・届かない) は null。形式が違えば `warn` に書いて null (版のずれ)
+     * 読めない (`503`・世帯の設定がオフの `403`・届かない) は null。形式が違えば `warn` に書いて null (バージョンのずれ)
      */
     suspend fun jikkyoRanking(base: URI): Map<Long, Int>? = withContext(Dispatchers.IO) {
         val res = call(base, "api/jikkyo/ranking")?.takeIf { it.ok } ?: return@withContext null
         val text = res.text()
-        JikkyoRanking.parse(text) ?: null.also { warn("局の勢いの形式が違います (denpa の版のずれ?): ${text.take(200)}") }
+        JikkyoRanking.parse(text) ?: null.also { warn("局の勢いの形式が違います (denpa のバージョンのずれ?): ${text.take(200)}") }
     }
 
     /**
@@ -203,7 +203,7 @@ class DenpaApi(
         val res = call(base, "api/playback/options", timeoutMs = OPTIONS_TIMEOUT_MS) ?: return@withContext null
         if (!res.ok) return@withContext null
         parsePlaybackOptions(res.text(), warn)
-            ?: null.also { warn("観るときの決まりの形式が違います (denpa の版のずれ?): ${res.text().take(200)}") }
+            ?: null.also { warn("観るときの決まりの形式が違います (denpa のバージョンのずれ?): ${res.text().take(200)}") }
     }
 
     /**
@@ -225,7 +225,7 @@ class DenpaApi(
      */
     suspend fun appCookie(base: URI): AppCookie? = withContext(Dispatchers.IO) {
         val res = call(base, DataPaths.COOKIE, "POST")?.takeIf { it.ok } ?: return@withContext null
-        AppCookie.parse(res.text()) ?: null.also { warn("WebView の Cookie の形式が違います (denpa の版のずれ?)") }
+        AppCookie.parse(res.text()) ?: null.also { warn("WebView の Cookie の形式が違います (denpa のバージョンのずれ?)") }
     }
 
     /** 録画を消す (`DELETE /api/recordings/<id>`。消えれば 204)。もう無い (404) のも消せたとみなして true。録画中 (409) などは false */
@@ -384,21 +384,21 @@ sealed interface TokenResult {
 }
 
 /**
- * `api/recordings/<id>` の答えを読む。`state` が読めなければ版のずれとして `warn` に書き、null。
+ * `api/recordings/<id>` の答えを読む。`state` が読めなければバージョンのずれとして `warn` に書き、null。
  * `durationMs` は一覧と同じ録れた長さ (denpa v1.55.0 から。無ければ null)
  */
 fun parseRecordingState(body: String, warn: (String) -> Unit = {}): RecordingState? {
     val json = runCatching { lenientJson.parseToJsonElement(body).jsonObject }.getOrNull()
     val state = json?.get("state")?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
     if (state == null) {
-        warn("録画の状態の形式が違います (denpa の版が違う?): ${body.take(200)}")
+        warn("録画の状態の形式が違います (denpa のバージョンが違う?): ${body.take(200)}")
         return null
     }
     val duration = json?.get("durationMs")?.let { runCatching { it.jsonPrimitive.longOrNull }.getOrNull() }
     return RecordingState(state, duration, parseRecordingJikkyo(json, warn))
 }
 
-/** `api/health` の答え。`version` はリリースのタグ (`v1.44.0`。手元・develop は `dev`)、版を返さないとても古い denpa では null */
+/** `api/health` の答え。`version` はリリースのタグ (`v1.44.0`。手元・develop は `dev`)、バージョンを返さないとても古い denpa では null */
 data class DenpaHealth(val version: String?)
 
 /**

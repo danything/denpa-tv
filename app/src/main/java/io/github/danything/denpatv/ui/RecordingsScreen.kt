@@ -374,7 +374,7 @@ private suspend fun prefetch(repo: Repository, recordings: List<Recording>, id: 
 /**
  * 一覧の上の見出し (Google TV の「没入型の一覧」の上の段)。**フォーカスしている録画を大きく**: 番組名・局と放送日時と長さ・
  * ラベル (録画中・エンコード中・観た位置・形式)・説明の頭の1行。
- * いちばん上の1行は画面の名前と手引き、denpa が古すぎるときの1行、新しい版の通知 (一覧の頭の段から上キーでフォーカスが移る)。
+ * いちばん上の1行は画面の名前と手引き、denpa が古すぎるときの1行、新しいバージョンの通知 (一覧の頭の段から上キーでフォーカスが移る)。
  * 高さは決めておく (録画ごとに行の数が違っても、下の一覧が上下に動かないように)
  */
 @Composable
@@ -389,7 +389,7 @@ private fun Hero(repo: Repository, recording: Recording, description: String, of
             Text("録画", style = MaterialTheme.typography.titleMedium, color = Palette.AccentBright)
             Text(HERO_HINT, style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
             if (offline) Badge("denpa に繋がっていません", Palette.Reserved, Palette.Background)
-            // 繋いだ denpa が古すぎる (Repository.checkVersion)。新しい版の通知を押し出さないよう、余りの幅で切る
+            // 繋いだ denpa が古すぎる (Repository.checkVersion)。新しいバージョンの通知を押し出さないよう、余りの幅で切る
             repo.denpaWarning?.let {
                 Text(
                     it,
@@ -400,7 +400,7 @@ private fun Hero(repo: Repository, recording: Recording, description: String, of
                     modifier = Modifier.weight(1f, fill = false),
                 )
             }
-            // 新しい版があれば (上キーでフォーカスが移る)
+            // 新しいバージョンがあれば (上キーでフォーカスが移る)
             UpdateNotice(repo.app.updater)
         }
         Spacer(Modifier.height(4.dp))
@@ -477,7 +477,7 @@ private fun NoRecordings(repo: Repository, onLive: () -> Unit, takeFocus: Boolea
 
 /**
  * 上の段の後ろに敷く、フォーカスしている録画の画像。**ぼかして暗くし、左と下を地の色へ溶かす** (上の文字が読めるように)。
- * ぼかしは読むときに済ませておく (`BlurredImage`。ごく小さく読んで引き伸ばす)。描くたびにぼかさないので軽く、どの版でも同じ見た目。
+ * ぼかしは読むときに済ませておく (`BlurredImage`。ごく小さく読んで引き伸ばす)。描くたびにぼかさないので軽く、どのバージョンでも同じ見た目。
  * 替えるときは2枚を透かし具合だけで入れ替える (Crossfade)
  */
 @Composable

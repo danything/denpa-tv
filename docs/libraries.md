@@ -1,21 +1,21 @@
 # 使っているライブラリと、選んだ理由
 
-調べた日: 2026-10-04 (エミュレータで動かすテストは 2026-10-05)。版は Google Maven / Maven Central の `maven-metadata.xml` と各公式の
+調べた日: 2026-10-04 (エミュレータで動かすテストは 2026-10-05)。バージョンは Google Maven / Maven Central の `maven-metadata.xml` と各公式の
 リリースノートで確かめたもの。**依存は少なく**を基本にして、入れるものは1つずつ理由を書く。
 
 ## 土台 (Android / AndroidX)
 
-| もの | 版 | メモ |
+| もの | バージョン | メモ |
 | --- | --- | --- |
-| Android Gradle Plugin | 9.4.1 | 2026-09 の安定版。Gradle 9.6 以上・JDK 17 以上・compileSdk は 37 まで ([AGP 9.4 リリースノート](https://developer.android.com/build/releases/agp-9-4-0-release-notes))。AGP 9 は Kotlin を内蔵しているので `org.jetbrains.kotlin.android` は付けない |
+| Android Gradle Plugin | 9.4.1 | 2026-09 の安定バージョン。Gradle 9.6 以上・JDK 17 以上・compileSdk は 37 まで ([AGP 9.4 リリースノート](https://developer.android.com/build/releases/agp-9-4-0-release-notes))。AGP 9 は Kotlin を内蔵しているので `org.jetbrains.kotlin.android` は付けない |
 | Gradle | 9.8.1 | 2026-10 時点の最新 ([services.gradle.org](https://services.gradle.org/versions/current)) |
-| Kotlin (Compose / serialization のコンパイラプラグイン) | 2.4.21 | Maven Central の最新の安定版 |
+| Kotlin (Compose / serialization のコンパイラプラグイン) | 2.4.21 | Maven Central の最新の安定バージョン |
 | Compose BOM | 2026.09.00 | |
-| Compose for TV (`androidx.tv:tv-material`) | 1.1.0 | 2026-05-06 の安定版 ([リリースノート](https://developer.android.com/jetpack/androidx/releases/tv))。TV 向けのフォーカスの見せ方 (拡大・縁取り) を持つ Card / Button / ListItem / Surface と、いちばん上の **NavigationDrawer** を使う。Android TV のデザインの指針は、行き先を 5〜6 までのナビゲーション ドロワーにまとめ、畳んだ状態 (アイコンだけの列) も見せるよう勧めていて、NavigationDrawer / ModalNavigationDrawer はどちらも実験扱いではない ([ナビゲーション ドロワーの指針](https://developer.android.com/design/ui/tv/guides/components/navigation-drawer)、2026-10-04 に確認)。メニューの3つのアイコンは Material Symbols、再生の操作ボタンのアイコンは Material Icons (どちらも Apache License 2.0) を vector drawable として置いた (アイコンのライブラリは入れない) |
+| Compose for TV (`androidx.tv:tv-material`) | 1.1.0 | 2026-05-06 の安定バージョン ([リリースノート](https://developer.android.com/jetpack/androidx/releases/tv))。TV 向けのフォーカスの見せ方 (拡大・縁取り) を持つ Card / Button / ListItem / Surface と、いちばん上の **NavigationDrawer** を使う。Android TV のデザインの指針は、行き先を 5〜6 までのナビゲーション ドロワーにまとめ、畳んだ状態 (アイコンだけの列) も見せるよう勧めていて、NavigationDrawer / ModalNavigationDrawer はどちらも実験扱いではない ([ナビゲーション ドロワーの指針](https://developer.android.com/design/ui/tv/guides/components/navigation-drawer)、2026-10-04 に確認)。メニューの3つのアイコンは Material Symbols、再生の操作ボタンのアイコンは Material Icons (どちらも Apache License 2.0) を vector drawable として置いた (アイコンのライブラリは入れない) |
 | `androidx.tv:tv-foundation` | **使わない** | TV 用の Lazy レイアウトは alpha11 で非推奨、alpha12 で削除済み。普通の Compose の `LazyRow` / `LazyColumn` で足りる (同ノート) |
 | Navigation 3 (`androidx.navigation3`) | 1.2.0 | 戻る履歴をただのリストとして持つ Compose 向けの新しい Navigation。行き先は `@Serializable` のクラス。**minSdk 24 を求める** ので、アプリの minSdk もこれに合わせた |
 | DataStore Preferences | 1.2.1 | 繋ぐ先 (とアクセストークン)・ライブの画質と最後に観た局・CM を飛ばすか・録画の速さ・字幕・実況を流すか・音声 (名前とデュアルモノの側)・データ放送を自動で受信するか・アップデートを確かめた時刻を覚える。SharedPreferences の後継 |
-| Media3 (ExoPlayer) | 1.11.1 | 2026-09-10 の安定版 ([リリースノート](https://developer.android.com/jetpack/androidx/releases/media3))。minSdk 23。入れるのは `media3-exoplayer` と、映像の面 (`PlayerSurface`) の `media3-ui-compose` だけ (View の `media3-ui` は入れない。字幕は自分で描く) |
+| Media3 (ExoPlayer) | 1.11.1 | 2026-09-10 の安定バージョン ([リリースノート](https://developer.android.com/jetpack/androidx/releases/media3))。minSdk 23。入れるのは `media3-exoplayer` と、映像の面 (`PlayerSurface`) の `media3-ui-compose` だけ (View の `media3-ui` は入れない。字幕は自分で描く) |
 
 ### minSdk 24 (Android 7.0)
 
@@ -100,7 +100,7 @@ OkHttp (と Retrofit / Ktor) を採らない理由:
 
 ### JSON: kotlinx.serialization 1.11.0
 
-| 候補 | 版 (日付) | 見たところ |
+| 候補 | バージョン (日付) | 見たところ |
 | --- | --- | --- |
 | **kotlinx.serialization** | 1.11.0 (1.12.0-RC が 2026-09) | Kotlin のコンパイラプラグインで直列化のコードを作る。反射も KSP も要らない。**Navigation 3 の行き先にも同じ `@Serializable` を使う**ので、どのみち入る |
 | Moshi | 1.15.2 (2024-12) | codegen には KSP が要る。最後のリリースから2年近く動いていない |
@@ -117,7 +117,7 @@ OkHttp (と Retrofit / Ktor) を採らない理由:
 
 録画の一覧の上に敷く大きな画像 (フォーカスしている録画のポスター) と、詳細の後ろのうすい画像も同じもので出す。
 どちらもぼかして暗くするので、**読むときに 64×36 まで縮めて箱でぼかし、描くときは引き伸ばすだけ** (`Images.loadBlurred`)。
-描くたびにぼかす RenderEffect (`Modifier.blur`、Android 12 から) は使わない — 軽く、Android の版で見た目も変わらない。
+描くたびにぼかす RenderEffect (`Modifier.blur`、Android 12 から) は使わない — 軽く、Android のバージョンで見た目も変わらない。
 ほかに、**出す大きさちょうどに読む** (2 の冪で縮めたあと BitmapFactory の拡大率で)、**ポスターは RGB_565**
 (透けないので ARGB の半分)、覚えておく量は端末のメモリの級の 1/8 (8〜64MB)。どれも BitmapFactory だけで足りる。
 一覧の上の段の組み方は Google TV の「没入型の一覧」に倣ったが、その部品 (`ImmersiveList`) は
@@ -139,12 +139,12 @@ AGP がライブラリの分とまとめ、R8 で縮めた名前に書き換え�
 
 繋ぐ画面で、スマホに読ませる QR を出すのに使う (2026-10-04 に決めた)。
 
-| 候補 | 版 (日付) | 見たところ |
+| 候補 | バージョン (日付) | 見たところ |
 | --- | --- | --- |
 | ZXing (`com.google.zxing:core`) | 3.5.4 (2025-11) | 定番。読み取り (カメラ) まで入った大きなライブラリで、要るのは書き出しの一部だけ。依存が1つ増える |
-| **[QR Code generator](https://github.com/nayuki/QR-Code-generator) (Project Nayuki)** | main 3c6d0b3 (2026-08-31) | 書き出しだけの小さなもの。Java 版は依存なしの 4 ファイル (約 1,300 行)。MIT |
+| **[QR Code generator](https://github.com/nayuki/QR-Code-generator) (Project Nayuki)** | main 3c6d0b3 (2026-08-31) | 書き出しだけの小さなもの。Java 実装は依存なしの 4 ファイル (約 1,300 行)。MIT |
 
-→ **Nayuki の Java 版を `app/src/main/java/io/nayuki/qrcodegen/` に同梱**
+→ **Nayuki の Java 実装を `app/src/main/java/io/nayuki/qrcodegen/` に同梱**
 (`QrCode` / `QrSegment` / `BitBuffer` / `DataTooLongException`。漢字向けの `QrSegmentAdvanced` は使わないので入れない)。
 依存を増やさず、描くのは Compose の Canvas (`ui/QrCodeView.kt`)。各ファイルの頭に元の著作権表示と MIT の許諾文を残してある。
 更新は Renovate では追えないので、上流に直しが入ったら手で写す。
@@ -200,7 +200,7 @@ OS の `android.webkit.WebView` で映像の上に透明に重ねて出す (`ui/
 
 ### DI: 入れない (手で渡す)
 
-| 候補 | 版 | 見たところ |
+| 候補 | バージョン | 見たところ |
 | --- | --- | --- |
 | Hilt | 2.60.1 | KSP とアノテーション処理が要り、ビルドが重くなる。画面が数枚のアプリには大きすぎる |
 | Koin | 4.2.2 (2026-06) | 軽いが、実行時に解決するので間違いがビルドで見つからない |
@@ -210,7 +210,7 @@ OS の `android.webkit.WebView` で映像の上に透明に重ねて出す (`ui/
 
 ### コルーチン: kotlinx-coroutines-android 1.11.0
 
-DataStore と通信の待ちに使う。AndroidX が既に依存しているので、版を明示しているだけ。
+DataStore と通信の待ちに使う。AndroidX が既に依存しているので、バージョンを明示しているだけ。
 
 ### 字幕と放送の字: 丸ゴシックを APK に入れる ([danything/denpa-font](https://github.com/danything/denpa-font)、SIL OFL 1.1)
 
@@ -227,10 +227,10 @@ DataStore と通信の待ちに使う。AndroidX が既に依存しているの�
   字幕は `typeface` を Paint に渡して描き、`palt` を入れない)。読めずに端末の字で描くときも入れない (かなまで詰まる)
 
 - **ビルドのときに取ってきて assets に入れる** (`app/build.gradle.kts` の `fetchCaptionFont`)。ttf は 4.2MB あるのでリポジトリには置かない。
-  リリースの ttf を版 (タグ) で留めて取り、同じリリースの SHA256SUMS で照らす。版は denpa の Dockerfile の `DENPA_FONT_VERSION` と揃え、
+  リリースの ttf をバージョン (タグ) で留めて取り、同じリリースの SHA256SUMS で照らす。バージョンは denpa の Dockerfile の `DENPA_FONT_VERSION` と揃え、
   Renovate が新しいリリースのタグを上げる (`renovate.json` の customManagers)
 - APK には縮めずに入れる (`noCompress += "ttf"`)。`Typeface.createFromAsset` が APK の中をそのまま mmap し、展開した写しをメモリに持たない。
-  読むのはアプリを開いたときに1度だけ、画面の糸の外で。読み終えるまで・読めなければ (取ってこずにビルドした版) 端末の字で描く
+  読むのはアプリを開いたときに1度だけ、画面の糸の外で。読み終えるまで・読めなければ (取ってこずにビルドしたもの) 端末の字で描く
 - denpa の `api/font/denpa-font.woff2` からは取らない (配っているのはブラウザ向けの woff2 で、Android の Typeface は読めない)
 - 許諾は SIL OFL 1.1 (元の BIZ UDゴシック (モリサワ) と同じ。原文は denpa-font の README)。
   字幕・データ放送・番組表で使う字 (denpa の字の表から作る) に絞ってある

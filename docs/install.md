@@ -3,7 +3,7 @@
 Play ストアにはまだ無いので、パソコンから **adb** でインストールします (サイドロード)。
 2回目からは**アプリの中でアップデートできます** ([updates.md](updates.md))。adb で新しい APK を上書きインストールしてもかまいません。
 
-確かめた日: 2026-10-04。メニューの名前は端末と OS の版で違うことがあります。
+確かめた日: 2026-10-04。メニューの名前は端末と OS のバージョンで違うことがあります。
 
 ## まとめて1行で
 
@@ -20,18 +20,18 @@ curl -fsSL https://raw.githubusercontent.com/danything/denpa-tv/main/scripts/ins
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/danything/denpa-tv/main/scripts/install.ps1))) <テレビの IP>
 ```
 
-- インストールするのは最新のリリース (プレリリースを含む)。版を指定するなら `--version v0.2.1` (Windows は `-Version v0.2.1`)
+- インストールするのは最新のリリース (プレリリースを含む)。バージョンを指定するなら `--version v0.2.1` (Windows は `-Version v0.2.1`)
 - Android 11 以降の「ワイヤレス デバッグ」は、先にペア設定が要ります。テレビの「ペア設定コードでデバイスをペア設定」に出る
   IP・ポート・コードを `--pair <IP>:<ポート> <コード>` (Windows は `-Pair <IP>:<ポート> -Code <コード>`) で渡します。
   そのあとの接続先は、ワイヤレス デバッグの画面に出ている IP とポートです
 - テレビに「USB デバッグを許可しますか」が出たら許可を押してください (スクリプトは 60 秒待ちます)
-- 署名の違う版が入っていて上書きできないときは、アンインストールのコマンドを表示して止まります (下の「署名について」)
+- 署名の違うバージョンが入っていて上書きできないときは、アンインストールのコマンドを表示して止まります (下の「署名について」)
 
 手作業でやる場合は、以下の 1.〜5. の手順です。
 
 ## 1. APK を手に入れる
 
-- **リリース** — [Releases](https://github.com/danything/denpa-tv/releases) の最新から `denpa-tv-<版>.apk` を落とす。
+- **リリース** — [Releases](https://github.com/danything/denpa-tv/releases) の最新から `denpa-tv-<バージョン>.apk` を落とす。
   名前に `-debug` が付いているものは debug の署名です (下の「署名について」)
 - **CI のビルド** — まだリリースが無い・最新の main を試したいときは、
   [Actions](https://github.com/danything/denpa-tv/actions/workflows/ci.yml) の成功した実行を開き、
@@ -54,7 +54,7 @@ adb は Google の **Android SDK Platform-Tools** に入っています。
 | Linux (Debian / Ubuntu) | `sudo apt install adb` |
 | どれでも | [Google の配布ページ](https://developer.android.com/tools/releases/platform-tools) から zip を落として展開し、中の `adb` を使う |
 
-`adb version` で版が出れば入っています。
+`adb version` でバージョンが出れば入っています。
 
 ## 3. テレビで開発者向けオプションとデバッグを有効にする
 

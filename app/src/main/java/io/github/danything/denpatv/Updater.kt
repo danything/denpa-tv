@@ -47,14 +47,14 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     /** 設定で「確かめる」を押した */
     data object Checking : UpdateState
-    /** 新しい版は無い (`latest` は見えたいちばん新しい版。リリースが無ければ null) */
+    /** 新しいバージョンは無い (`latest` は見えたいちばん新しいバージョン。リリースが無ければ null) */
     data class UpToDate(val latest: String?) : UpdateState
-    /** 手元でビルドした版 (0.0.0-dev)。リリースと署名が違うので上げない */
+    /** 手元でビルドしたもの (0.0.0-dev)。リリースと署名が違うので上げない */
     data class DevBuild(val latest: String?) : UpdateState
     data class CheckFailed(val message: String) : UpdateState
-    /** 新しい版がある。裏で取れなかった (取らない) ときの通知で、押すと取ってきて入れる */
+    /** 新しいバージョンがある。裏で取れなかった (取らない) ときの通知で、押すと取ってきて入れる */
     data class Available(val update: Update) : UpdateState
-    /** 新しい版を見つけて、裏で取ってきて照らしている。**録画の一覧の頭には出さない** (設定にだけ進みを出す) */
+    /** 新しいバージョンを見つけて、裏で取ってきて照らしている。**録画の一覧の頭には出さない** (設定にだけ進みを出す) */
     data class Preparing(val update: Update, val percent: Int) : UpdateState
     /** 照らし終えた APK が手元にある。押すとすぐ入れる */
     data class Ready(val update: Update, val file: File) : UpdateState
@@ -91,7 +91,7 @@ fun UpdateState.notice(): String? = when (this) {
 
 /** 許可の画面へ送ったあとに開き直したとき、覚えておいたリクエスト (`InstallRequest`) をどうするか */
 enum class Resume {
-    /** リクエストされた版を入れられる (許可が見えなくても続けて入れてみる) */
+    /** リクエストされたバージョンを入れられる (許可が見えなくても続けて入れてみる) */
     Start,
     /**
      * まだ分からない (確かめられなかった・裏で取れなかった)。リクエストは残し、期限で切れる。
@@ -99,7 +99,7 @@ enum class Resume {
      * (開き直したときの裏の取り込みは確かめの中で取り終えるので、ここでは取ってきている途中にならない)
      */
     Wait,
-    /** 古いリクエスト・ほかの版になった (もっと新しい版が出た)。忘れる */
+    /** 古いリクエスト・ほかのバージョンになった (もっと新しいバージョンが出た)。忘れる */
     Forget,
 }
 
@@ -127,7 +127,7 @@ enum class InstallStep {
 
 /**
  * 許可が見えるか (`allowed` = `canRequestPackageInstalls()`)、REQUEST_INSTALL_PACKAGES の appop (`appop`。Android 7.x は null)、
- * この版でもう許可の画面へ送ったか (`asked`) から決める。
+ * このバージョンでもう許可の画面へ送ったか (`asked`) から決める。
  * **許可が見えなくても、一度送ったあとはセッションで入れてみる**: テレビによっては許可しても false のまま (BRAVIA。設定には「許可」と出るのに appop は未設定のまま)、許可の画面と行き来するだけになる。本当に許可されていなければ、OS が確認の画面で尋ねるか断る。
  * ただ**はっきり拒否** (MODE_ERRORED) なら入れてみない: 確認の画面を経て拒否になったのなら、また尋ねても同じなので
  * 許可の画面を直接開く
@@ -152,10 +152,10 @@ fun reopenConfirm(shownAt: Long, now: Long): Boolean = now - shownAt >= CONFIRM_
 const val CONFIRM_GRACE_MS = 3_000L
 
 /**
- * アプリの中から新しい版に上げる (docs/updates.md)。**設定は増やさない**: 開いたとき (12 時間に1回まで) に
+ * アプリの中から新しいバージョンに上げる (docs/updates.md)。**設定は増やさない**: 開いたとき (12 時間に1回まで) に
  * GitHub のリリースを見て、新しければ**黙って裏で取ってきて SHA256SUMS と照らし**、照らし終えたら録画の一覧の頭に1行出す。
  * 押すと PackageInstaller のセッションで入れる (リリースは同じ鍵で署名しているので上書きで入る)。
- * 照らした APK は cache に版ごとに置き、開き直しても (ハッシュを計り直して合えば) 取り直さない。
+ * 照らした APK は cache にバージョンごとに置き、開き直しても (ハッシュを計り直して合えば) 取り直さない。
  * 開いたときの確かめと裏の取り込みは、届かなくても黙っている (ログだけ。次に確かめたときに取り直す)。
  * 何度も取れなければ「アップデート (v0.4.0)」を出し、押したら取ってくる。設定の「確かめる」は出す
  */
@@ -171,7 +171,7 @@ class Updater(private val app: DenpaApp) {
     private val started = AtomicBoolean(false)
 
     /**
-     * 開いたとき (プロセスごとに1回。プロセスが落ちて画面が作り直されたときも)。手元でビルドした版では見ない。
+     * 開いたとき (プロセスごとに1回。プロセスが落ちて画面が作り直されたときも)。手元でビルドしたものでは見ない。
      * 許可の画面へ送ったあとに開き直したのなら、続けて入れる (許可が見えなくても入れてみる) (`resumeRequest`)
      */
     fun checkOnStart() {
@@ -180,7 +180,7 @@ class Updater(private val app: DenpaApp) {
             val (at, saved) = app.settings.lastUpdateCheck()
             val now = System.currentTimeMillis()
             if (now - at in 0 until CHECK_INTERVAL_MS) {
-                // 確かめたばかり。そのとき見つけた版があれば (まだ上げていなければ)、取ってある APK を使う (無ければ取ってくる)
+                // 確かめたばかり。そのとき見つけたバージョンがあれば (まだ上げていなければ)、取ってある APK を使う (無ければ取ってくる)
                 val update = saved?.let { runCatching { lenientJson.decodeFromString(Update.serializer(), it) }.getOrNull() }
                     ?.takeIf { isNewer(it) }
                 prepare(update, fresh = false, manual = false)
@@ -190,7 +190,7 @@ class Updater(private val app: DenpaApp) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "新しい版を確かめられませんでした", e)
+                    Log.w(TAG, "新しいバージョンを確かめられませんでした", e)
                 }
             }
             resumeRequest()
@@ -219,7 +219,7 @@ class Updater(private val app: DenpaApp) {
 
     /**
      * 許可の画面へ送ったあと、アプリが閉じられて開き直した (テレビによっては許可の画面にいる間・許可したときに閉じられる)。
-     * リクエストされた版がまだ新しく、リクエストしてから間もなければ、続けて入れる。許可が見えなくても入れてみる (本当に無ければ OS が尋ねる。`installStep`)
+     * リクエストされたバージョンがまだ新しく、リクエストしてから間もなければ、続けて入れる。許可が見えなくても入れてみる (本当に無ければ OS が尋ねる。`installStep`)
      */
     private suspend fun resumeRequest() {
         val request = app.settings.installRequest() ?: return
@@ -229,7 +229,7 @@ class Updater(private val app: DenpaApp) {
         val plan = resumePlan(state, request, System.currentTimeMillis())
         Log.i(TAG, "開き直しました。v${request.version} をリクエストされていました: $plan (${permissionReport()})")
         when (plan) {
-            // 許可が見えなくても入れてみる (リクエストされた版で間もないので、`start` の `installStep` は Install になる)
+            // 許可が見えなくても入れてみる (リクエストされたバージョンで間もないので、`start` の `installStep` は Install になる)
             // 拒否のままなら、開くたびに許可の画面へ飛ばさない。案内だけ出して押すのを待つ (押せば許可の画面を開く)
             Resume.Start -> {
                 val (update, file) = when (state) {
@@ -249,7 +249,7 @@ class Updater(private val app: DenpaApp) {
         }
     }
 
-    /** 許可の画面へ送った版を覚える・忘れる。書いた順に効くよう1本ずつ書く (続けて書くと後のほうが先に効くことがある) */
+    /** 許可の画面へ送ったバージョンを覚える・忘れる。書いた順に効くよう1本ずつ書く (続けて書くと後のほうが先に効くことがある) */
     private fun remember(request: InstallRequest?) {
         asked = request
         app.scope.launch(requestWriter) { app.settings.setInstallRequest(request) }
@@ -260,7 +260,7 @@ class Updater(private val app: DenpaApp) {
         app.scope.launch(requestWriter) { app.settings.setInstallRequest(null) }
     }
 
-    /** 許可の画面へ送った版 (書いたもの・開き直したときに読んだもの)。押したときにすぐ見る */
+    /** 許可の画面へ送ったバージョン (書いたもの・開き直したときに読んだもの)。押したときにすぐ見る */
     @Volatile private var asked: InstallRequest? = null
 
     private val requestWriter = Dispatchers.IO.limitedParallelism(1)
@@ -278,14 +278,14 @@ class Updater(private val app: DenpaApp) {
                     _state.value = UpdateState.DevBuild(selectUpdate(source.releases(), Version(0, 0, 0))?.label)
                 } else {
                     val update = fetch()
-                    // 待つ間に開いたときの確かめが別の版を取り始めていたら、それを消さない
+                    // 待つ間に開いたときの確かめが別のバージョンを取り始めていたら、それを消さない
                     if (update == null) _state.compareAndSet(UpdateState.Checking, UpdateState.UpToDate(latest))
                     prepare(update, fresh = true, manual = true)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "新しい版を確かめられませんでした", e)
+                Log.w(TAG, "新しいバージョンを確かめられませんでした", e)
                 _state.value = UpdateState.CheckFailed("確認できませんでした (${e.message ?: e.javaClass.simpleName})")
             }
         }
@@ -310,11 +310,11 @@ class Updater(private val app: DenpaApp) {
     }
 
     /**
-     * 新しい版 `update` を見つけた (null なら無い)。ほかの版の APK を捨て、照らした APK があればそれで「入れられます」に、
+     * 新しいバージョン `update` を見つけた (null なら無い)。ほかのバージョンの APK を捨て、照らした APK があればそれで「入れられます」に、
      * 無ければ裏で取ってきて照らす。取ってきている・入れている・通知を押したあとは触らない
      */
     private fun prepare(update: Update?, fresh: Boolean, manual: Boolean) {
-        // 入れ終えた・もっと新しい版が出た・新しい版が無い: 要らない APK を捨てる
+        // 入れ終えた・もっと新しいバージョンが出た・新しいバージョンが無い: 要らない APK を捨てる
         if (!settled(_state.value)) return
         cache.prune(update)
         if (update == null) return
@@ -415,7 +415,7 @@ class Updater(private val app: DenpaApp) {
         return update
     }
 
-    /** 最後に見えたいちばん新しい版 (「最新です」に添える) */
+    /** 最後に見えたいちばん新しいバージョン (「最新です」に添える) */
     @Volatile private var latest: String? = null
 
     private fun isNewer(update: Update): Boolean {

@@ -50,7 +50,7 @@ fun guideTooOldMessage(version: String?): String {
 
 /**
  * 繋いだ denpa が古すぎれば、画面に出す1行。足りていれば・分からなければ (`dev` など) null。
- * `version` が無い (null) のは版を返さないとても古い denpa。
+ * `version` が無い (null) のはバージョンを返さないとても古い denpa。
  * **古くても止めない** (あるエンドポイントは読み、無いものは出ないだけ)。言うだけ
  */
 fun denpaTooOld(version: String?): String? {

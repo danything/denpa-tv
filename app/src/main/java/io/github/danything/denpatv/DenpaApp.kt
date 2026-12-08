@@ -43,7 +43,7 @@ class DenpaApp : Application() {
             try {
                 EngineHttp(this)
             } catch (error: LinkageError) {
-                // 拡張の版は足りていると言うのに、OS にクラスが無い機種がある (下の hasHttpEngine)
+                // 拡張のバージョンは足りていると言うのに、OS にクラスが無い機種がある (下の hasHttpEngine)
                 Log.w("denpa", "HttpEngine を使えないので OS の HttpURLConnection で取ります", error)
                 null
             }
@@ -63,7 +63,7 @@ class DenpaApp : Application() {
 }
 
 /**
- * HttpEngine が使えるか。**S 拡張の版だけでは決めない** — Android TV 12 の BRAVIA (KJ-75X80WK) は
+ * HttpEngine が使えるか。**S 拡張のバージョンだけでは決めない** — Android TV 12 の BRAVIA (KJ-75X80WK) は
  * S 拡張 7 以上と答えるのに `android.net.http.HttpEngine` が無く、映像を開いた瞬間に
  * NoClassDefFoundError で落ちる。クラスが本当に引けるかも確かめる
  */

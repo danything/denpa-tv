@@ -36,7 +36,7 @@ class DenpaVersionTest {
     }
 
     @Test
-    fun 古すぎれば要る版と今の版を言う() {
+    fun 古すぎれば要るバージョンと今のバージョンを言う() {
         assertEquals("denpa v2.29.0 以上が必要です (いまは v2.28.0)", denpaTooOld("v2.28.0"))
         assertEquals("denpa v2.29.0 以上が必要です (いまは v1.23.1)", denpaTooOld("1.23.1"))
         // バージョンを返さないとても古い denpa

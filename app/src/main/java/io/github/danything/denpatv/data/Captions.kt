@@ -19,7 +19,7 @@ import java.net.URI
  * 映像の PTS は Media3 が 0 に寄せているので、足し戻して比べる (`Pts`)
  *
  * @property pts 放送の PTS (90kHz、33 ビットで一周)
- * @property page null は読めなかった1枚 (知らない版など)。前の1枚は消す
+ * @property page null は読めなかった1枚 (知らないバージョンなど)。前の1枚は消す
  */
 class CaptionCue(val pts: Long, val page: CaptionPage?)
 
@@ -86,13 +86,13 @@ object CaptionFeed {
         }
     }
 
-    /** JSON として読めなければ読み捨てる。読めても知らない版・形式なら、描かない1枚 (前の1枚は消す) */
+    /** JSON として読めなければ読み捨てる。読めても知らないバージョン・形式なら、描かない1枚 (前の1枚は消す) */
     private fun text(pts: Long, payload: ByteArray): CaptionFrame {
         val json = runCatching { lenientJson.parseToJsonElement(payload.toString(Charsets.UTF_8)) }.getOrNull() ?: return CaptionFrame.Other
         return CaptionFrame.Cue(CaptionCue(pts, parseCaptionPage(json)))
     }
 
-    /** 形式の違う通知は読み捨てる (denpa の版の違い。止めるほどのことではない) */
+    /** 形式の違う通知は読み捨てる (denpa のバージョンの違い。止めるほどのことではない) */
     private fun notice(payload: ByteArray): CaptionFrame {
         val obj = runCatching { lenientJson.parseToJsonElement(payload.toString(Charsets.UTF_8)) as? JsonObject }.getOrNull()
             ?: return CaptionFrame.Other
