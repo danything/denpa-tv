@@ -76,9 +76,12 @@ class SmokeTest {
         assertTrue("流している間に画面を点けたままにしていません", poll(TEXT_TIMEOUT_MS) { keepsScreenOn() })
 
         // 右で次の局へ。押すとすぐ行き先の局名が出て、離して少したってからリクエストする
+        // 次の局は前のテスト (eew) でもリクエストしているので、数で見る
         val next = "GET /api/services/${FakeDenpa.NEXT_SERVICE_ID}/live"
-        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "右で次の局へ送りません") { next in denpa.requests || texts().any { FakeDenpa.NEXT_SERVICE_NAME in it } }
-        assertTrue("右で次の局をリクエストしません: ${denpa.requests.distinct()}", poll(VIDEO_TIMEOUT_MS) { next in denpa.requests })
+        val nextBefore = denpa.requests.count { it == next }
+        fun nextAsked() = denpa.requests.count { it == next } > nextBefore
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "右で次の局へ送りません") { nextAsked() || texts().any { FakeDenpa.NEXT_SERVICE_NAME in it } }
+        assertTrue("右で次の局をリクエストしません: ${denpa.requests.distinct()}", poll(VIDEO_TIMEOUT_MS) { nextAsked() })
         awaitVideo(LIVE_COLOR)
         // 左で元の局へ戻る
         val before = denpa.requests.count { it == LIVE_REQUEST }
@@ -333,7 +336,7 @@ class SmokeTest {
         denpa.eew("eew:smoke-live")
         assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && FakeDenpa.EEW_BODY in windowTexts() })
         assertTrue("ライブで NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
-        assertTrue("「警報を閉じる」にフォーカスしません: ${windowFocusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in windowFocusedTexts() })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { focusedInWindows("警報を閉じる") })
         press(KeyEvent.KEYCODE_BACK)
         assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
 
@@ -347,15 +350,15 @@ class SmokeTest {
         denpa.eew("eew:smoke-recording")
         assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() })
         assertTrue("録画からライブの NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
-        assertTrue("「警報を閉じる」にフォーカスしません: ${windowFocusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in windowFocusedTexts() })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { focusedInWindows("警報を閉じる") })
         awaitVideo(LIVE_COLOR)
         // 「元に戻す」は「警報を閉じる」の右
         val files = denpa.requests.count { it == file }
-        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { "元に戻す" in windowFocusedTexts() }
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { focusedInWindows("元に戻す") }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertTrue("「元に戻す」で録画に戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == file } > files })
         // 文は残り、「元に戻す」は消えて「警報を閉じる」にフォーカスが戻る
-        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && "警報を閉じる" in windowFocusedTexts() })
+        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && focusedInWindows("警報を閉じる") })
         press(KeyEvent.KEYCODE_BACK)
         assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
     }
@@ -955,20 +958,11 @@ class SmokeTest {
         }
 
         /**
-         * アプリの窓 (ダイアログも) すべてから、入力フォーカスのある部品とその中の文字。ダイアログを閉じたあとの古い Android (API 24・28) では
-         * `rootInActiveWindow` が空で返ることがあるので、窓を全部見る
+         * アプリの窓 (ダイアログも) のどれかで、`label` の文字を持つボタンにフォーカスがあるか。文字の部品から親へたどって見る
+         * (ダイアログを閉じたあとの古い Android (API 24・28) では `rootInActiveWindow` が空で返ることがあるので、窓を全部見る)
          */
-        private fun windowFocusedTexts(): List<String> {
-            val out = mutableListOf<String>()
-            fun walk(node: AccessibilityNodeInfo) {
-                node.text?.let { out += it.toString() }
-                node.contentDescription?.let { out += it.toString() }
-                for (i in 0 until node.childCount) node.getChild(i)?.let(::walk)
-            }
-            freshAutomation().windows.mapNotNull { it.root }.filter { it.packageName?.toString() == APP }
-                .mapNotNull { it.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.forEach(::walk)
-            return out
-        }
+        private fun focusedInWindows(label: String): Boolean =
+            generateSequence(windowNode(label)) { it.parent }.any { it.isFocused }
 
         /** アプリの窓 (ダイアログも) すべてから、`text` の文字を持つ部品 */
         private fun windowNode(text: String): AccessibilityNodeInfo? {
