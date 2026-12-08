@@ -24,13 +24,13 @@ Media3 と AndroidX の下限は 23 だが、Navigation 3 が 24 を求める。
 
 ### Media3 で何が再生できるか
 
-- **fragmented MP4 (H.264 / AV1)** — denpa のライブ (`api/services/<id>/live`)・追っかけ (`api/recordings/<id>/chase`)・
+- **fragmented MP4 (H.264 / AV1 / H.265)** — denpa のライブ (`api/services/<id>/live`)・追っかけ (`api/recordings/<id>/chase`)・
   録画を流してもらうとき (`api/recordings/<id>/stream`)。ExoPlayer の `FragmentedMp4Extractor` が読む。流しっぱなし (長さ不明) でもそのまま再生できる。
   録画のストリームは、denpa が塊の時刻 (tfdt) を録画の時刻のまま書く。`FragmentedMp4Extractor` にも自分の `TimestampAdjuster` を渡して頭を 0 に寄せ、
   寄せ幅から録画の時刻に戻す (`TsClock` の `mp4`。下の TS の字幕の時計と同じ仕組み。リクエストした位置ちょうどからは始まらないので、リクエストした位置では数えない)
 - **Matroska (.mkv)** — denpa のエンコード済みの録画。`MatroskaExtractor` が読む。字幕 (`S_ARIBSUB`、放送の字幕のまま) は読まないので、
   denpa の `captions.json` (下の文字の配置) で出す
-- **MPEG-TS (MPEG-2)** — 録画の元の TS (`stream?codec=mpeg2`。録画の時刻の 0 にあたる PTS を `X-Denpa-Origin` で受け取る) と、ライブ・追っかけの MPEG-2 (`?codec=raw`、いちばん遅れが少ない)。端末に MPEG-2 のデコーダがあれば
+- **MPEG-TS (MPEG-2)** — 録画の元の TS (`stream?codec=mpeg2`。録画の時刻の 0 にあたる PTS を `X-Denpa-Origin` で受け取る) と、ライブ・追っかけの MPEG-2 (`?codec=raw`、いちばん遅れが少ない)。MPEG-2 をハードでデコードできる端末だけ ([playback.md](playback.md#mpeg-2-いちばん遅れが少ない))
 - **ARIB の字幕は Media3 ではデコードしない。** Media3 に ARIB の字幕のパーサは無く、libaribcaption を NDK で抱えるのは重い。
   denpa がデコードして置き場所まで決めた**文字の配置** (放送の PTS 付き) を受け取り、android の Canvas で描いて重ねる
   (`ui/RawCaptions.kt`・`ui/TextCaptions.kt`。描き方は denpa のブラウザの `caption-draw.ts` に揃える。字は丸ゴシックを APK に入れて
@@ -45,8 +45,9 @@ Media3 と AndroidX の下限は 23 だが、Navigation 3 が 24 を求める。
 - **AV1 のソフトデコードは入れない。** Media3 1.9 から dav1d ベースの `decoder_av1` があるが、
   **Maven には出ておらず、NDK でソースからビルドする決まり** ([decoder_av1 の README](https://github.com/androidx/media/tree/release/libraries/decoder_av1)、
   [Media3 1.9.0 の紹介](https://android-developers.googleblog.com/2025/12/media3-190-whats-new.html))。
-  AV1 は**端末がハードでデコードできるときだけ**選び (MediaCodecList で調べる)、デコードできなければ H.264 をリクエストする。
-  denpa はどちらも出せるので、ソフトデコードを抱える理由が無い
+  `playable` に入れる AV1 は**端末がハードでデコードできるときだけ** (MediaCodecList で調べる)。入れなければ denpa はほかの形式を選ぶ。
+  録画で denpa が選べなかったときだけ、端末にあるソフトのデコーダ (AV1・MPEG-2) を足して聞き直す ([playback.md](playback.md#録画))。
+  denpa はほかの形式も出せるので、ソフトデコードを抱える理由が無い
 - **二か国語 (デュアルモノ) の片側を両耳へ配るのは、音の出口の手前に挟む自前の `AudioProcessor`** (`ui/DualMono.kt`。
   混ぜ方は Media3 の `ChannelMixingMatrix` / `AudioMixingUtil`)。元の TS だけで、変換したライブ・追っかけは denpa にリクエストし直す (`?audio=<id>`)
 
