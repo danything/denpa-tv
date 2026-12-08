@@ -52,14 +52,8 @@ object EewTone {
             track.release()
             return
         }
-        scope.launch {
-            // 取り消されても (アプリのスコープが閉じても) 放す
-            try {
-                delay(pcm.size * 1000L / EEW_TONE_RATE + RELEASE_GRACE_MS)
-            } finally {
-                track.release()
-            }
-        }
+        // 鳴らし終えたら放す。取り消されても (始める前にアプリのスコープが閉じていても) 終わったときに放す
+        scope.launch { delay(pcm.size * 1000L / EEW_TONE_RATE + RELEASE_GRACE_MS) }.invokeOnCompletion { track.release() }
     }
 
     private const val TAG = "EewTone"

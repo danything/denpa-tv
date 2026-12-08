@@ -73,7 +73,7 @@ fun remoteKeyService(services: List<Service>, key: Int, currentType: String?): S
         .firstOrNull()
 
 /** 種別の並びと名前 (denpa の局の一覧と同じ並びと呼び名。スカパー！プレミアムの局は denpa がライブに出さない (`airing` が false) ので、ふだんは列に出ない) */
-val SERVICE_TYPES = listOf("GR" to "地上波", "BS" to "BS", "CS" to "CS", "SKY" to "スカパー！プレミアム")
+val SERVICE_TYPES = listOf("GR" to "地上波", "BS" to "BS", "CS" to "CS", "CATV" to "ケーブル", "SKY" to "スカパー！プレミアム")
 
 /** 局のいま放送中の番組 (`now`)。時刻は UNIX ミリ秒 */
 @Immutable

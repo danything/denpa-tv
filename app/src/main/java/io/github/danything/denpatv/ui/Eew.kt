@@ -62,7 +62,7 @@ interface EewScreen {
     fun here(): EewBack?
 
     /** ライブの画面で局を替える。替えられなければ false (追っかけ・録画、局の一覧に無い局) */
-    fun select(serviceId: Long): Boolean = false
+    fun select(serviceId: Long): Boolean
 }
 
 /**
