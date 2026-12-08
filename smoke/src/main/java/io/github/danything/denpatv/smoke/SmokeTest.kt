@@ -76,9 +76,12 @@ class SmokeTest {
         assertTrue("流している間に画面を点けたままにしていません", poll(TEXT_TIMEOUT_MS) { keepsScreenOn() })
 
         // 右で次の局へ。押すとすぐ行き先の局名が出て、離して少したってからリクエストする
+        // 次の局は前のテスト (eew) でもリクエストしているので、数で見る
         val next = "GET /api/services/${FakeDenpa.NEXT_SERVICE_ID}/live"
-        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "右で次の局へ送りません") { next in denpa.requests || texts().any { FakeDenpa.NEXT_SERVICE_NAME in it } }
-        assertTrue("右で次の局をリクエストしません: ${denpa.requests.distinct()}", poll(VIDEO_TIMEOUT_MS) { next in denpa.requests })
+        val nextBefore = denpa.requests.count { it == next }
+        fun nextAsked() = denpa.requests.count { it == next } > nextBefore
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "右で次の局へ送りません") { nextAsked() || texts().any { FakeDenpa.NEXT_SERVICE_NAME in it } }
+        assertTrue("右で次の局をリクエストしません: ${denpa.requests.distinct()}", poll(VIDEO_TIMEOUT_MS) { nextAsked() })
         awaitVideo(LIVE_COLOR)
         // 左で元の局へ戻る
         val before = denpa.requests.count { it == LIVE_REQUEST }
@@ -315,6 +318,49 @@ class SmokeTest {
         awaitVideo(LIVE_COLOR)
         press(KeyEvent.KEYCODE_BACK)
         awaitText { it == FakeDenpa.RECORDING_TITLE }
+    }
+
+    /**
+     * **緊急地震速報** (denpa の通知 `eew`)。ライブで NHK総合でない局 (偽の教育) を観ていればその場で NHK総合 (偽の総合) に、録画を観ていれば
+     * ライブの NHK総合に切り替える。文は別の窓に出し、フォーカスは「警報を閉じる」(決定 1 回で前へ戻らないように)。
+     * 「元に戻す」で録画に戻り (文は残る)、戻るで文を閉じる
+     */
+    @Test
+    fun eew() = watching {
+        fun shown() = windowTexts().any { it == EEW_TITLE }
+        fun lives() = denpa.requests.count { it == LIVE_REQUEST }
+
+        open("denpa://live/${FakeDenpa.NEXT_SERVICE_ID}")
+        awaitVideo(LIVE_COLOR)
+        var before = lives()
+        denpa.eew("eew:smoke-live")
+        assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && FakeDenpa.EEW_BODY in windowTexts() })
+        assertTrue("ライブで NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { focusedInWindows("警報を閉じる") })
+        press(KeyEvent.KEYCODE_BACK)
+        assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
+
+        // 戻るは文を閉じるだけで、ライブの画面は残る
+        awaitVideo(LIVE_COLOR)
+
+        val file = "GET /api/recordings/${FakeDenpa.RECORDING_ID}/file"
+        open("denpa://recording/${FakeDenpa.RECORDING_ID}")
+        awaitVideo(RECORDING_COLOR)
+        before = lives()
+        denpa.eew("eew:smoke-recording")
+        assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() })
+        assertTrue("録画からライブの NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { focusedInWindows("警報を閉じる") })
+        awaitVideo(LIVE_COLOR)
+        // 「元に戻す」は「警報を閉じる」の右
+        val files = denpa.requests.count { it == file }
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { focusedInWindows("元に戻す") }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("「元に戻す」で録画に戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == file } > files })
+        // 文は残り、「元に戻す」は消えて「警報を閉じる」にフォーカスが戻る
+        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && focusedInWindows("警報を閉じる") })
+        press(KeyEvent.KEYCODE_BACK)
+        assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
     }
 
     /** アプリが logcat に出した繋ぎ直しの記録 (タグ denpa) */
@@ -659,9 +705,14 @@ class SmokeTest {
         return out
     }
 
-    /** アプリの窓が画面を点けたままにする印 (FLAG_KEEP_SCREEN_ON) を持っているか。古い Android は印を16進で出す */
+    /**
+     * アプリのウィンドウが画面を点けたままにするフラグ (FLAG_KEEP_SCREEN_ON) を持っているか。古い Android はフラグを16進で出す。
+     * 隠れたウィンドウは数えない。裏に回ったあとにアプリがフラグを外しても、隠れたウィンドウのフラグは書き換わらずに残ることがある
+     * (Android 12 以降のエミュレータで、緊急地震速報のダイアログを出したあとに起きた)。そのときも WindowManager は画面を点けたままにしない
+     */
     private fun keepsScreenOn(): Boolean {
         val window = shell("dumpsys window windows").split("Window #").firstOrNull { "$APP/" in it.substringBefore('\n') } ?: return false
+        if ("mViewVisibility=0x0 " !in window) return false
         if ("KEEP_SCREEN_ON" in window) return true
         val flags = Regex("fl=#([0-9a-fA-F]+)").find(window)?.groupValues?.get(1) ?: return false
         return flags.toLong(16) and FLAG_KEEP_SCREEN_ON != 0L
@@ -911,6 +962,13 @@ class SmokeTest {
             return out
         }
 
+        /**
+         * アプリの窓 (ダイアログも) のどれかで、`label` の文字を持つボタンにフォーカスがあるか。文字の部品から親へたどって見る
+         * (ダイアログを閉じたあとの古い Android (API 24・28) では `rootInActiveWindow` が空で返ることがあるので、窓を全部見る)
+         */
+        private fun focusedInWindows(label: String): Boolean =
+            generateSequence(windowNode(label)) { it.parent }.any { it.isFocused }
+
         /** アプリの窓 (ダイアログも) すべてから、`text` の文字を持つ部品 */
         private fun windowNode(text: String): AccessibilityNodeInfo? {
             val found = mutableListOf<AccessibilityNodeInfo>()
@@ -940,6 +998,8 @@ class SmokeTest {
         // 映像の地の色 (scripts/smoke-media.sh)
         private const val LIVE_COLOR = 0xFF20C040.toInt()
         private const val RECORDING_COLOR = 0xFFC02080.toInt()
+        /** 緊急地震速報の見出し (アプリの `EEW_TITLE`。smoke はアプリのクラスを読まない) */
+        private const val EEW_TITLE = "緊急地震速報 (警報) 強い揺れに警戒"
         private const val COLOR_TOLERANCE = 48
         private val LIVE_REQUEST = "GET /api/services/${FakeDenpa.SERVICE_ID}/live"
         /** WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON */

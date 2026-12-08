@@ -10,6 +10,10 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -322,7 +326,7 @@ class FakeDenpa(
         pendingEvents += "event: recordings\ndata: 1\n\n"
     }
 
-    /** 次の通知で送るもの (`yieldLive`)。通知に繋いでいるストリームが取り出して送る */
+    /** 次の通知で送るもの (`yieldLive`・`eew`)。通知に繋いでいるストリームが取り出して送る */
     private val pendingEvents = ConcurrentLinkedQueue<String>()
 
     /**
@@ -335,8 +339,18 @@ class FakeDenpa(
     }
 
     /**
+     * **緊急地震速報 (警報) を受けた**ことを知らせる (denpa の `eew`)。切り替える先と NHK総合は、どちらも [SERVICE_ID] (偽の総合)。
+     * 発表の時刻はいま (`replay` ではないので、アプリは鳴らして切り替える)
+     */
+    fun eew(tag: String) {
+        val at = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date())
+        pendingEvents += "event: eew\ndata: {\"tag\":\"$tag\",\"state\":\"warning\",\"body\":\"$EEW_BODY\",\"serviceId\":$SERVICE_ID,\"nhk\":[$SERVICE_ID]," +
+            "\"tune\":true,\"reason\":null,\"replay\":false,\"at\":\"$at\"}\n\n"
+    }
+
+    /**
      * 通知 (SSE)。頭に書き添えを1行送り、閉じられるまで 5 秒おきに `ping` を送る。作り物の録画を返すときは、エンコードの進み (`encode`) も一緒に。
-     * リクエストされた通知 (`yieldLive`) は待たずに送る
+     * リクエストされた通知 (`yieldLive`・`eew`) は待たずに送る
      */
     private fun events(out: OutputStream) {
         out.write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n: connected\n\n".toByteArray())
@@ -482,6 +496,8 @@ class FakeDenpa(
         /** エンコード前の録画 (元の TS だけ。denpa に変換して流してもらう) */
         const val RAW_ID = 3L
         const val RAW_TITLE = "偽のエンコード前"
+        /** 緊急地震速報の文 (sonae の `body` にあたる) */
+        const val EEW_BODY = "偽の地方で強い揺れ"
         /** 黙っている長さ (アプリが見張りで気付いてリクエストし直すより十分長く) */
         private const val STALL_HOLD_MS = 60_000L
         /** スクリーンショットのライブ・追っかけの映像の長さ (`scripts/smoke-media.sh` の showcase-live) と、先に送るぶん・送る間 */

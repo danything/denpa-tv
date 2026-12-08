@@ -28,6 +28,7 @@ import io.github.danything.denpatv.data.JikkyoFeed
 import io.github.danything.denpatv.data.Kakolog
 import io.github.danything.denpatv.data.ChaseEnd
 import io.github.danything.denpatv.data.DenpaEvent
+import io.github.danything.denpatv.data.EewBack
 import io.github.danything.denpatv.data.EMPTY_STREAM_MESSAGE
 import io.github.danything.denpatv.data.LiveQuality
 import io.github.danything.denpatv.data.PlaybackLookup
@@ -288,6 +289,8 @@ fun ChasePlayerScreen(
             if (!ended && !deleted && at > 0) save(at, stopped = true)
         }
     }
+    // 緊急地震速報でライブへ移るとき (観た位置は上で預ける)。「元に戻す」でここへ戻る
+    EewTarget(repo.eew, watching = { null }, here = { EewBack.Watch(recording.id, stoppedAt ?: position()) })
     /*
      * **裏に回ったら止めて denpa から降り、観た位置を預ける** (ホーム・別のアプリ。エンコードしている追っかけなら denpa のエンコーダも空く)。
      * 流しっぱなしの1本なので、戻ったら止めた位置からリクエストし直して続ける

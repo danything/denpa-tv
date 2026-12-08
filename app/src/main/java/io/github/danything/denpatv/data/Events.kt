@@ -27,6 +27,9 @@ sealed interface DenpaEvent {
 
     /** 局 `serviceId` のライブが、チューナーを録画 `recording` に譲った (`YieldPlan`) */
     data class Yielded(val serviceId: Long, val recording: YieldedRecording) : DenpaEvent
+
+    /** 緊急地震速報 (警報) を受けた・取り消された (`eew`。決め方は `eewStep`) */
+    data class Eew(val notice: EewNotice) : DenpaEvent
 }
 
 /**
@@ -67,6 +70,11 @@ fun denpaEvent(event: SseEvent, warn: (String) -> Unit = {}): DenpaEvent? = when
             null
         },
     )
+    "eew" -> eewNotice(event.data)?.let(DenpaEvent::Eew) ?: run {
+        // 読めなければ読み捨てる (ほかの通知は受け続ける)
+        warn("eew の形式が違います (denpa のバージョンが違う?): ${event.data.take(200)}")
+        null
+    }
     else -> DenpaEvent.Changed(event.name)
 }
 

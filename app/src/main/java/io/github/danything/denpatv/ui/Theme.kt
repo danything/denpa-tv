@@ -54,6 +54,9 @@ object Palette {
     val Cm = Color(0xCCFFB300)
     val OnScrimMuted = Color(0xFFD0D0D0)
 
+    /** 映像の上に置く警報の赤の字 (緊急地震速報。ブラウザの denpa の `--dp-on-video-danger`) */
+    val OnVideoDanger = Color(0xFFFF8A7A)
+
     /** 暗い地に置く録画中の赤の字 (番組表の「いま」の時刻。ブラウザの denpa の `--dp-rec-text`) */
     val RecordingText = Color(0xFFF38F79)
 

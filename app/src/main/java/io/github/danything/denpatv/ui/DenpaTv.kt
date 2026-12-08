@@ -24,7 +24,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -38,11 +40,15 @@ import io.github.danything.denpatv.data.BaseUrl
 import io.github.danything.denpatv.data.chasing
 import io.github.danything.denpatv.data.Connection
 import io.github.danything.denpatv.data.DeepLink
+import io.github.danything.denpatv.data.DenpaEvent
+import io.github.danything.denpatv.data.EewBack
+import io.github.danything.denpatv.data.EewTone
 import io.github.danything.denpatv.data.Unauthorized
 import io.github.danything.denpatv.data.Service
 import io.github.danything.denpatv.data.findService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -53,8 +59,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable data class Main(val link: Long = 0) : NavKey
 @Serializable data class Live(val link: Long = 0) : NavKey
-/** 録画を観る。`fromStart` なら続きではなく頭から (詳細の「最初から」) */
-@Serializable data class Watch(val recordingId: Long, val fromStart: Boolean = false) : NavKey
+/** 録画を観る。`fromStart` なら続きではなく頭から (詳細の「最初から」)。`startMs` があればそこから (緊急地震速報の「元に戻す」) */
+@Serializable data class Watch(val recordingId: Long, val fromStart: Boolean = false, val startMs: Long? = null) : NavKey
 /** 設定の「ライセンス」と、その全文 (`index` は licenses.json の components の何番目か) */
 @Serializable data object LicenseList : NavKey
 @Serializable data class LicenseText(val index: Int) : NavKey
@@ -108,6 +114,7 @@ private fun Navigation(app: DenpaApp, base: java.net.URI, token: String?, link: 
         opening?.cancel()
         opening = scope.launch { open(next, repo, backStack, unauthorized) { notice(context, it) } }
     }
+    EewHandling(repo, backStack)
     NavDisplay(
         backStack = backStack,
         onBack = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) },
@@ -130,7 +137,15 @@ private fun Navigation(app: DenpaApp, base: java.net.URI, token: String?, link: 
                 // 「最初から」は続きの位置を持たないものとして開く (頭から流し、観た位置はいつもどおり預ける)
                 // 追っかけの途中でエンコードが終わったら、読み直した録画 (続きはそこまで観た位置) に替えてファイルで続ける
                 val opened = remember(key) {
-                    mutableStateOf(repo.recordings.firstOrNull { it.id == key.recordingId }?.let { if (key.fromStart) it.copy(resumeMs = null) else it })
+                    mutableStateOf(
+                        repo.recordings.firstOrNull { it.id == key.recordingId }?.let {
+                            when {
+                                key.startMs != null -> it.copy(resumeMs = key.startMs)
+                                key.fromStart -> it.copy(resumeMs = null)
+                                else -> it
+                            }
+                        },
+                    )
                 }
                 val recording = opened.value
                 when {
@@ -144,6 +159,50 @@ private fun Navigation(app: DenpaApp, base: java.net.URI, token: String?, link: 
             }
         },
     )
+}
+
+/**
+ * **緊急地震速報** (denpa の通知 `eew`。denpa の docs/player.md「緊急地震速報」)。どの画面にいても受けて文を出し (`EewDialog`)、
+ * 初めての警報なら音を鳴らす (`EewTone`。プレイヤーと別に鳴らすので、鳴らし始めてすぐ切り替える)。
+ * 切り替えるのは、アプリが前に出ていて、ライブ・追っかけ・録画を再生しているときだけ (`EewAlerts.receive`)。
+ * ライブの画面はその場で局を替え、追っかけ・録画はライブへ移る (観た位置は画面を閉じるときに預ける)。取消では戻さない。
+ * 「元に戻す」は前の局か、録画の観ていた位置へ戻る
+ */
+@Composable
+private fun EewHandling(repo: Repository, backStack: NavBackStack<NavKey>) {
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    /** ライブを開き直す (最後に観ていた局を替えてから。戻るでメニューの画面へ。リンクの `denpa://live/<局>` と同じ) */
+    fun openLive(serviceId: Long) {
+        scope.launch {
+            repo.app.settings.setLastService(serviceId)
+            // 手元の局の一覧に無ければ、開いたライブに一覧を取り直してもらう (取り直さないと一覧の先頭の局を映す)
+            if (repo.services.none { it.id == serviceId }) repo.servicesStale = true
+            backStack.subList(1, backStack.size).clear()
+            backStack.add(Live(System.nanoTime()))
+        }
+    }
+    LaunchedEffect(repo) {
+        repo.events.filterIsInstance<DenpaEvent.Eew>().collect { event ->
+            // 通知はアプリが前に出ている間だけ繋いでいるが、裏に回る間際に届いたものでは切り替えない
+            val foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            val result = repo.eew.receive(event.notice, foreground)
+            if (result.sound && foreground) EewTone.play(repo.app.scope)
+            val target = result.tune ?: return@collect
+            // ライブの画面はその場で替える。追っかけ・録画と、ライブの画面の一覧に無い局は、ライブを開き直す
+            if (repo.eew.screen?.select(target) != true) openLive(target)
+        }
+    }
+    EewDialog(repo.eew) {
+        when (val back = repo.eew.undo()) {
+            null -> {}
+            is EewBack.Live -> if (repo.eew.screen?.select(back.serviceId) != true) openLive(back.serviceId)
+            is EewBack.Watch -> {
+                backStack.subList(1, backStack.size).clear()
+                backStack.add(Watch(back.recordingId, startMs = back.positionMs))
+            }
+        }
+    }
 }
 
 /**

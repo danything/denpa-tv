@@ -28,6 +28,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.danything.denpatv.R
+import io.github.danything.denpatv.data.EewBack
 import io.github.danything.denpatv.data.AirClock
 import io.github.danything.denpatv.data.AirTime
 import io.github.danything.denpatv.data.AribKey
@@ -571,6 +572,8 @@ private fun RecordingPlayback(
     }
     // 閉じるときに1回。player を畳むのは rememberPlayer の後始末で、こちらが先に走る
     DisposableEffect(Unit) { onDispose { saveNow() } }
+    // 緊急地震速報でライブへ移るとき (観た位置は上で預ける)。「元に戻す」でここへ戻る
+    EewTarget(repo.eew, watching = { null }, here = { EewBack.Watch(recording.id, timeline.position()) })
     /*
      * **ファイルは、裏に回ったら止めて、観た位置を預ける** (ホーム・別のアプリ。流しっぱなしにすると裏で進んでしまう)。
      * 戻ったら、流していたなら続きから流す (止めていたなら止めたまま)。流してもらっているときは上で denpa から降りる

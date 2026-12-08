@@ -33,6 +33,7 @@ import io.github.danything.denpatv.data.CenterPress
 import io.github.danything.denpatv.data.DataPaths
 import io.github.danything.denpatv.data.ChaseEnd
 import io.github.danything.denpatv.data.DenpaEvent
+import io.github.danything.denpatv.data.EewBack
 import io.github.danything.denpatv.data.LiveCommand
 import io.github.danything.denpatv.data.LiveQuality
 import io.github.danything.denpatv.data.LiveSelection
@@ -533,6 +534,26 @@ fun LivePlayerScreen(repo: Repository, onLeave: () -> Unit, onUnauthorized: () -
         playing = target
         stepping = null
     }
+    /*
+     * 緊急地震速報。手で局を選んだときと同じく、その場で替える (メニューと詳細は閉じる)。
+     * 局の一覧に無い局 (開いたあとに増えた局) なら false で、ライブを開き直してもらう
+     */
+    EewTarget(
+        repo.eew,
+        watching = { playing?.id },
+        here = { playing?.let { EewBack.Live(it.id) } },
+        select = { id ->
+            val target = services.firstOrNull { it.id == id }.takeIf { ready }
+            if (target != null) {
+                stepping = null
+                held = false
+                menu = null
+                detail = false
+                playing = target
+            }
+            target != null
+        },
+    )
 
     rememberDataBroadcast(
         data,
