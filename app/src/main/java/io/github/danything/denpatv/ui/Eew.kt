@@ -102,11 +102,14 @@ class EewAlerts {
 
     /** 「警報を閉じる」。出している文を全部しまう。閉じた `tag` ではもう切り替えない */
     fun close() {
+        // 時計は 15 秒おきにしか進めないので、押したときの時刻で決める (10 分を過ぎたばかりの文を閉じ漏らさない)
+        tick()
         alerts = closeEew(alerts, now)
     }
 
     /** 「元に戻す」。戻る先を返し、この `tag` ではもう切り替えない (文は出したまま) */
     fun undo(): EewBack? {
+        tick()
         val tag = undoableEew(alerts, now) ?: return null
         val back = alerts[tag]?.back
         alerts = settleEew(alerts, tag)

@@ -53,8 +53,12 @@ object EewTone {
             return
         }
         scope.launch {
-            delay(pcm.size * 1000L / EEW_TONE_RATE + RELEASE_GRACE_MS)
-            track.release()
+            // 取り消されても (アプリのスコープが閉じても) 放す
+            try {
+                delay(pcm.size * 1000L / EEW_TONE_RATE + RELEASE_GRACE_MS)
+            } finally {
+                track.release()
+            }
         }
     }
 
