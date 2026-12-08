@@ -20,7 +20,6 @@ data class PlaybackInfo(
     val axis: String = "encoded",
     /** `stream?audio=` に渡す音声 */
     val audios: List<PlayAudio> = emptyList(),
-    val offers: List<PlayOffer> = emptyList(),
     /** エンコードしたものの物差しを元の TS に直すもの (`axis` が `encoded` のときだけ。実況の放送時刻に使う) */
     val ruler: Ruler? = null,
     /** denpa が「自動」で選んだ観方 (`playable` を付けて聞いたときだけ)。選べなければ null */
@@ -28,11 +27,6 @@ data class PlaybackInfo(
     /** 録画のデータ放送。取り出していなければ (データ放送の無い局・古い録画・まだエンコードしていない録画) null */
     val data: PlayData? = null,
 )
-
-/** 出せるもの1つ。`way` は `file` (エンコード済みのファイルそのまま) / `stream` (fMP4 で流す) / `raw` (元の TS を流す)。使う鍵だけ (`codecs` は読まない。デコードできるかは端末のデコーダで見る) */
-@Immutable
-@Serializable
-data class PlayOffer(val codec: String, val way: String, val source: String? = null)
 
 /**
  * denpa が選んだ観方 (`playback?playable=` の `auto`)。`way` は `file` (`source` のファイルをそのまま) / `stream` (`codec` の fMP4) /

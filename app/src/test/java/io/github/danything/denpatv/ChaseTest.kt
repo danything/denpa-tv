@@ -4,7 +4,6 @@ import io.github.danything.denpatv.data.AudioTrack
 import io.github.danything.denpatv.data.Chase
 import io.github.danything.denpatv.data.LiveQuality
 import io.github.danything.denpatv.data.PlayAuto
-import io.github.danything.denpatv.data.PlayOffer
 import io.github.danything.denpatv.data.Playable
 import io.github.danything.denpatv.data.PlaybackInfo
 import io.github.danything.denpatv.data.Recording
@@ -95,7 +94,6 @@ class ChaseTest {
         val encoded = PlaybackInfo(
             duration = 1800.0,
             axis = "encoded",
-            offers = listOf(PlayOffer("h264", "file", "encoded"), PlayOffer("av1", "stream"), PlayOffer("mpeg2", "raw")),
             auto = PlayAuto("file", "h264", "encoded"),
         )
         assertTrue(Chase.handOff(finished, encoded))
@@ -107,7 +105,7 @@ class ChaseTest {
         assertFalse(Chase.handOff(finished, encoded.copy(auto = PlayAuto("stream", "h264"))))
         assertFalse(Chase.handOff(finished, encoded.copy(auto = null)))
         // 元の TS だけ (「エンコードしない」設定・エンコード待ち) は渡さない
-        val ts = PlaybackInfo(duration = 1800.0, axis = "ts", offers = listOf(PlayOffer("h264", "stream"), PlayOffer("mpeg2", "raw")), auto = PlayAuto("raw", "mpeg2"))
+        val ts = PlaybackInfo(duration = 1800.0, axis = "ts", auto = PlayAuto("raw", "mpeg2"))
         assertFalse(Chase.handOff(finished, ts))
     }
 }

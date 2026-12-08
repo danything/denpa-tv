@@ -343,9 +343,8 @@ class GuideWindows(private val perType: Int = 2, private val total: Int = 4) {
 
     private val used = ArrayDeque<Key>()
 
-    val keys: List<Key> get() = used.toList()
-
-    operator fun contains(key: Key) = key in used
+    /** 置いている窓 (試すため) */
+    internal val keys: List<Key> get() = used.toList()
 
     /** 使った (取得した・見た)。捨てる鍵を返す */
     fun touch(key: Key, keep: Set<Key> = setOf(key)): List<Key> {
@@ -369,12 +368,6 @@ class GuideWindows(private val perType: Int = 2, private val total: Int = 4) {
         }
         return dropped
     }
-
-    fun remove(key: Key) {
-        used.remove(key)
-    }
-
-    fun clear() = used.clear()
 }
 
 /** 番組表の上で、フォーカスしているところ。列 (局の並びの何番目)・番組 (その列の何番目。列に番組が無ければ null)・基準の時刻 */
