@@ -317,6 +317,46 @@ class SmokeTest {
         awaitText { it == FakeDenpa.RECORDING_TITLE }
     }
 
+    /**
+     * **緊急地震速報** (denpa の通知 `eew`)。ライブで NHK総合でない局 (偽の教育) を観ていればその場で NHK総合 (偽の総合) に、録画を観ていれば
+     * ライブの NHK総合に切り替える。文は別の窓に出し、フォーカスは「警報を閉じる」(決定 1 回で前へ戻らないように)。
+     * 「元に戻す」で録画に戻り (文は残る)、戻るで文を閉じる
+     */
+    @Test
+    fun eew() = watching {
+        fun shown() = windowTexts().any { it == EEW_TITLE }
+        fun lives() = denpa.requests.count { it == LIVE_REQUEST }
+
+        open("denpa://live/${FakeDenpa.NEXT_SERVICE_ID}")
+        awaitVideo(LIVE_COLOR)
+        var before = lives()
+        denpa.eew("eew:smoke-live")
+        assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && FakeDenpa.EEW_BODY in windowTexts() })
+        assertTrue("ライブで NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in focusedTexts() })
+        press(KeyEvent.KEYCODE_BACK)
+        assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
+
+        val file = "GET /api/recordings/${FakeDenpa.RECORDING_ID}/file"
+        open("denpa://recording/${FakeDenpa.RECORDING_ID}")
+        awaitVideo(RECORDING_COLOR)
+        before = lives()
+        denpa.eew("eew:smoke-recording")
+        assertTrue("文が出ません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() })
+        assertTrue("録画からライブの NHK総合に切り替えません", poll(VIDEO_TIMEOUT_MS) { lives() > before })
+        assertTrue("「警報を閉じる」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "警報を閉じる" in focusedTexts() })
+        awaitVideo(LIVE_COLOR)
+        // 「元に戻す」は「警報を閉じる」の右
+        val files = denpa.requests.count { it == file }
+        pressUntil(KeyEvent.KEYCODE_DPAD_RIGHT, "「元に戻す」にフォーカスしません") { "元に戻す" in focusedTexts() }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("「元に戻す」で録画に戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == file } > files })
+        // 文は残り、「元に戻す」は消えて「警報を閉じる」にフォーカスが戻る
+        assertTrue("「元に戻す」が消えません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { shown() && "元に戻す" !in windowTexts() && "警報を閉じる" in focusedTexts() })
+        press(KeyEvent.KEYCODE_BACK)
+        assertTrue("戻るで文が閉じません: ${windowTexts()}", poll(TEXT_TIMEOUT_MS) { windowTexts().isNotEmpty() && !shown() })
+    }
+
     /** アプリが logcat に出した繋ぎ直しの記録 (タグ denpa) */
     private fun appLog(): String = shell("logcat -d -s denpa:I")
 
@@ -940,6 +980,8 @@ class SmokeTest {
         // 映像の地の色 (scripts/smoke-media.sh)
         private const val LIVE_COLOR = 0xFF20C040.toInt()
         private const val RECORDING_COLOR = 0xFFC02080.toInt()
+        /** 緊急地震速報の見出し (アプリの `EEW_TITLE`。smoke はアプリのクラスを読まない) */
+        private const val EEW_TITLE = "緊急地震速報 (警報) 強い揺れに警戒"
         private const val COLOR_TOLERANCE = 48
         private val LIVE_REQUEST = "GET /api/services/${FakeDenpa.SERVICE_ID}/live"
         /** WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON */
