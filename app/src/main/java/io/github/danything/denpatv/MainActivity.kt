@@ -25,6 +25,17 @@ class MainActivity : ComponentActivity() {
         setContent { DenpaTv(app, link) }
     }
 
+    /**
+     * 前に戻ったら、ウィンドウの属性を WindowManager に送り直す。裏に回っている間にプレーヤーが View の keepScreenOn を外しても、
+     * Android はそれを隠れたウィンドウに送らずに捨てることがあり、戻ったあとも FLAG_KEEP_SCREEN_ON が残って
+     * スクリーンセーバーが出なくなる (Android 12 以降のエミュレータで、緊急地震速報のダイアログを出したあとに起きた)。
+     * 送り直すと、そのときの View の keepScreenOn から決め直す
+     */
+    override fun onStart() {
+        super.onStart()
+        window.attributes = window.attributes
+    }
+
     /** 許可の画面 (「不明なアプリのインストール」) から戻ったら、許可されていれば続けて入れる */
     override fun onResume() {
         super.onResume()

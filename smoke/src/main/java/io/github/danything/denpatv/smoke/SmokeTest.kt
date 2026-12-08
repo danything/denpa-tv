@@ -705,9 +705,14 @@ class SmokeTest {
         return out
     }
 
-    /** アプリの窓が画面を点けたままにする印 (FLAG_KEEP_SCREEN_ON) を持っているか。古い Android は印を16進で出す */
+    /**
+     * アプリのウィンドウが画面を点けたままにするフラグ (FLAG_KEEP_SCREEN_ON) を持っているか。古い Android はフラグを16進で出す。
+     * 隠れたウィンドウは数えない。裏に回ったあとにアプリがフラグを外しても、隠れたウィンドウのフラグは書き換わらずに残ることがある
+     * (Android 12 以降のエミュレータで、緊急地震速報のダイアログを出したあとに起きた)。そのときも WindowManager は画面を点けたままにしない
+     */
     private fun keepsScreenOn(): Boolean {
         val window = shell("dumpsys window windows").split("Window #").firstOrNull { "$APP/" in it.substringBefore('\n') } ?: return false
+        if ("mViewVisibility=0x0 " !in window) return false
         if ("KEEP_SCREEN_ON" in window) return true
         val flags = Regex("fl=#([0-9a-fA-F]+)").find(window)?.groupValues?.get(1) ?: return false
         return flags.toLong(16) and FLAG_KEEP_SCREEN_ON != 0L
