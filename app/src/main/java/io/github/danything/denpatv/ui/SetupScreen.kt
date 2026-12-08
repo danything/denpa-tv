@@ -151,7 +151,7 @@ fun SetupScreen(app: DenpaApp) {
                         )
                     }
                     Text("スマホが移らないときは、左の QR か次の URL を開いてください: ${current.verificationUrl}", style = MaterialTheme.typography.bodySmall)
-                    DenpaButton(onClick = { polling?.cancel(); state = SetupState.Waiting }, primary = false) { Text("キャンセル") }
+                    DenpaButton(onClick = { polling?.cancel(); state = SetupState.Waiting }, primary = false) { Text("取消") }
                 }
             }
             else -> {

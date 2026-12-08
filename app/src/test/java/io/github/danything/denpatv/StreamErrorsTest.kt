@@ -95,7 +95,7 @@ class StreamErrorsTest {
         )
         assertEquals("denpa が HTTP 400 を返しました (ERROR_CODE_IO_BAD_HTTP_STATUS)", message(badStatus, 400))
         assertEquals(
-            "denpa 以外のサーバーが応答しました (text/html)。接続先の URL を確かめてください (ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE)",
+            "denpa 以外のサーバが応答しました (text/html)。接続先の URL を確かめてください (ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE)",
             message(PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE, type = "text/html"),
         )
         // 回線 (切れた・途中で終わった・HttpEngine の中の失敗)
@@ -108,7 +108,7 @@ class StreamErrorsTest {
             "受け取ったデータを映像として読み取れませんでした (ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED)",
             message(PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED),
         )
-        assertEquals("この形式には対応していません (ERROR_CODE_DECODER_INIT_FAILED)", message(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED))
+        assertEquals("再生できない形式です (ERROR_CODE_DECODER_INIT_FAILED)", message(PlaybackException.ERROR_CODE_DECODER_INIT_FAILED))
         // 当てはまらないものは番号の名前だけ
         assertEquals("ERROR_CODE_UNSPECIFIED", message(PlaybackException.ERROR_CODE_UNSPECIFIED))
     }

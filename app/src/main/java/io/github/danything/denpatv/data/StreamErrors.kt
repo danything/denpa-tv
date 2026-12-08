@@ -104,11 +104,11 @@ fun playbackMessage(errorCode: Int, codeName: String, httpStatus: Int?, contentT
         httpStatus != null && httpStatus >= 500 -> "denpa でエラーが起きました (HTTP $httpStatus)。denpa が動いているか確かめてください"
         httpStatus != null -> "denpa が HTTP $httpStatus を返しました"
         errorCode == PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE ->
-            "denpa 以外のサーバーが応答しました${contentType?.let { " ($it)" } ?: ""}。接続先の URL を確かめてください"
+            "denpa 以外のサーバが応答しました${contentType?.let { " ($it)" } ?: ""}。接続先の URL を確かめてください"
         errorCode in 2000..2999 || errorCode == PlaybackException.ERROR_CODE_TIMEOUT ->
             "denpa との繋がりが切れました。denpa とネットワークを確かめてください"
         errorCode in 3000..3999 -> "受け取ったデータを映像として読み取れませんでした"
-        errorCode in 4000..4999 -> "この形式には対応していません"
+        errorCode in 4000..4999 -> "再生できない形式です"
         errorCode in 5000..5999 -> "音声を再生できませんでした"
         else -> null
     }

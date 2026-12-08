@@ -1047,7 +1047,7 @@ private fun ServiceHeaders(repo: Repository, columns: List<GuideService>, focuse
 /**
  * 番組表の番組の詳細 (決定)。録画・ライブと同じもの (`ProgramDetailDialog`) で、中身は `api/programs/<id>` から取る。
  * ボタンは「予約」(主)・「予約取消」・「視聴」・「再生」のうち出せるもの (`guideActions`) と、右の端に「閉じる」。
- * **録画中の予約取消は2回押し** (1回目で「録画を止めて取消」、4 秒以内にもう一度で取り消す)。押した結果はボタンの下に1行
+ * **録画中の予約取消は2回押し** (1回目で「取消を確定」、4 秒以内にもう一度で取り消す)。押した結果はボタンの下に1行
  */
 @Composable
 private fun GuideDetail(
@@ -1122,7 +1122,7 @@ private fun GuideDetail(
     val actions = shown.map { action ->
         when (action) {
             GuideAction.Reserve -> DetailAction("予約", primary = action == primary, initial = action == primary) { reserve() }
-            GuideAction.Cancel -> DetailAction(if (recording && stop.armed) "録画を止めて取消" else "予約取消", initial = action == primary) {
+            GuideAction.Cancel -> DetailAction(if (recording && stop.armed) "取消を確定" else "予約取消", initial = action == primary) {
                 if (!recording || stop.press()) cancel()
             }
             GuideAction.Watch -> DetailAction("視聴", primary = action == primary, initial = action == primary, onClick = onLive)

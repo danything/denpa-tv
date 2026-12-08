@@ -54,6 +54,6 @@ class YieldTest {
 
     @Test
     fun 戻れなかったら録り終える時刻を言う() {
-        assertEquals("録画が終わるまでライブは見られません (23:43)", YieldPlan.refused(1_790_001_815_000, TimeZone.getTimeZone("Asia/Tokyo")))
+        assertEquals("録画が終わるまでライブは観られません (23:43)", YieldPlan.refused(1_790_001_815_000, TimeZone.getTimeZone("Asia/Tokyo")))
     }
 }

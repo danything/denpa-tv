@@ -228,7 +228,7 @@ class SmokeTest {
             val before = denpa.requests.count { it == chase }
             denpa.yieldLive()
             assertTrue("譲った録画の追っかけに切り替わりません: ${appLog()}", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == chase } > before })
-            awaitText { it.startsWith("録画のため局を切り替えました") && FakeDenpa.CHASE_TITLE in it }
+            awaitText { it.startsWith("録画が始まったため、局を切り替えました") && FakeDenpa.CHASE_TITLE in it }
             awaitVideo(LIVE_COLOR)
             // メニューは「ライブに戻る」にフォーカスする。押すとリクエストし直し、まだ入れないので追っかけに戻って、いつまでかを言う
             openMenu()
@@ -238,7 +238,7 @@ class SmokeTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             assertTrue("「ライブに戻る」でリクエストし直しません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == LIVE_REQUEST } > asked })
             assertTrue("戻れないのに追っかけに戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == chase } > chased })
-            awaitText { it.startsWith("録画が終わるまでライブは見られません (") }
+            awaitText { it.startsWith("録画が終わるまでライブは観られません (") }
         } finally {
             denpa.emptyLive.set(0)
         }
@@ -247,7 +247,7 @@ class SmokeTest {
         assertTrue("メニューが「ライブに戻る」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "ライブに戻る" in focusedTexts() })
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitVideo(LIVE_COLOR)
-        assertTrue("戻っても通知が消えません: ${texts()}", poll(VIDEO_TIMEOUT_MS) { texts().none { it.startsWith("録画のため局を切り替えました") } })
+        assertTrue("戻っても通知が消えません: ${texts()}", poll(VIDEO_TIMEOUT_MS) { texts().none { it.startsWith("録画が始まったため、局を切り替えました") } })
     }
 
     /**
