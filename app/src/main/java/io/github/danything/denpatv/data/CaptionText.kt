@@ -14,7 +14,7 @@ import kotlin.io.encoding.Base64
 /**
  * **字幕の文字の配置** (denpa の docs/api.md「字幕の文字の配置」、`src/lib/caption-text.ts` と同じ形式)。
  * denpa が放送の字幕 (ARIB STD-B24) をデコードして置き場所・大きさ・色まで決めたもの。こちらは言われたとおりに塗るだけ
- * (`ui/TextCaptions.kt`)。ライブ・追っかけ・元のTSの録画は字幕のエンドポイントの 0x22、エンコード済みの録画は `captions.json` で届く。
+ * (`ui/TextCaptions.kt`)。ライブ・追っかけ・元の TS の録画は字幕のエンドポイントの 0x22、エンコード済みの録画は `captions.json` で届く。
  *
  * 座標はすべて**字幕の面の単位** (`planeWidth` × `planeHeight`。ふつう 960x540)。映像の枠に合わせて縦横それぞれ伸ばす
  */

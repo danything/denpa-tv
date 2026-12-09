@@ -35,4 +35,4 @@ fun speedLabel(speed: Float): String = "×" + speedNumber(speed)
 
 /** 速さのボタンの読み上げの名前。等速は名前だけ (ボタンは印だけ)、速めているときは速さも読む (「再生の速さ 1.25倍」) */
 fun speedDescription(speed: Float): String =
-    if (speed == 1f) "再生の速さ" else "再生の速さ ${speedNumber(speed)}倍"
+    if (speed == 1f) "再生の速さ" else "再生の速さ ${speedNumber(speed)} 倍"

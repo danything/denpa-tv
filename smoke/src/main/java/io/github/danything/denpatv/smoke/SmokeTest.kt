@@ -228,7 +228,7 @@ class SmokeTest {
             val before = denpa.requests.count { it == chase }
             denpa.yieldLive()
             assertTrue("譲った録画の追っかけに切り替わりません: ${appLog()}", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == chase } > before })
-            awaitText { it.startsWith("録画のため局を切り替えました") && FakeDenpa.CHASE_TITLE in it }
+            awaitText { it.startsWith("録画が始まったため、局を切り替えました") && FakeDenpa.CHASE_TITLE in it }
             awaitVideo(LIVE_COLOR)
             // メニューは「ライブに戻る」にフォーカスする。押すとリクエストし直し、まだ入れないので追っかけに戻って、いつまでかを言う
             openMenu()
@@ -238,7 +238,7 @@ class SmokeTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             assertTrue("「ライブに戻る」でリクエストし直しません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == LIVE_REQUEST } > asked })
             assertTrue("戻れないのに追っかけに戻りません", poll(VIDEO_TIMEOUT_MS) { denpa.requests.count { it == chase } > chased })
-            awaitText { it.startsWith("録画が終わるまでライブは見られません (") }
+            awaitText { it.startsWith("録画が終わるまでライブは観られません (") }
         } finally {
             denpa.emptyLive.set(0)
         }
@@ -247,7 +247,7 @@ class SmokeTest {
         assertTrue("メニューが「ライブに戻る」にフォーカスしません: ${focusedTexts()}", poll(TEXT_TIMEOUT_MS) { "ライブに戻る" in focusedTexts() })
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         awaitVideo(LIVE_COLOR)
-        assertTrue("戻っても通知が消えません: ${texts()}", poll(VIDEO_TIMEOUT_MS) { texts().none { it.startsWith("録画のため局を切り替えました") } })
+        assertTrue("戻っても通知が消えません: ${texts()}", poll(VIDEO_TIMEOUT_MS) { texts().none { it.startsWith("録画が始まったため、局を切り替えました") } })
     }
 
     /**
@@ -828,13 +828,13 @@ class SmokeTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             /*
              * pm clear で前の画面ごと消えると、ランチャーが前に出て、あとから自分の通知の画面 (Google TV の ShowDialogsActivity)
-             * をアプリの上に重ねることがある (手元の API 36 で、開いたアプリが隠れたまま「繋ぐ」を待ち切った)。
+             * をアプリの上に重ねることがある (手元の API 36 で、開いたアプリが隠れたまま「接続」を待ち切った)。
              * アプリでない窓にフォーカスがあるまま `RELAUNCH_MS` たったら、もう一度前に出す
              */
             val deadline = SystemClock.uptimeMillis() + TEXT_TIMEOUT_MS
             var started = SystemClock.uptimeMillis()
             instrumentation.context.startActivity(launch)
-            while (texts().none { it == "繋ぐ" }) {
+            while (texts().none { it == "接続" }) {
                 assertNoCrash()
                 val now = SystemClock.uptimeMillis()
                 if (now > deadline) fail("繋ぐ画面が出ません。フォーカスのある窓: ${focusedWindow()}、画面の文字: ${texts()}")
@@ -847,8 +847,8 @@ class SmokeTest {
             val field = node { it.isEditable } ?: error("URL を入れる欄がありません: ${texts()}")
             val text = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, denpa.url) }
             assertTrue("URL を入れられません", field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, text))
-            val button = node { it.text?.toString() == "繋ぐ" }?.let(::clickable) ?: error("「繋ぐ」がありません")
-            assertTrue("「繋ぐ」を押せません", button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            val button = node { it.text?.toString() == "接続" }?.let(::clickable) ?: error("「接続」がありません")
+            assertTrue("「接続」を押せません", button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             // 繋がると録画の一覧が開き、通知 (SSE) にも繋ぐ
             awaitText { it == FakeDenpa.RECORDING_TITLE }
             assertTrue("api/events に繋ぎません: ${denpa.requests.distinct()}", poll(TEXT_TIMEOUT_MS) { "GET /api/events" in denpa.requests })

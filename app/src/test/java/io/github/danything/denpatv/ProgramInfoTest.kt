@@ -102,8 +102,8 @@ class ProgramInfoTest {
         val tokyo = TimeZone.getTimeZone("Asia/Tokyo")
         // 2026-10-06 (火) 21:00 JST
         val start = 1791288000000
-        assertEquals("フジテレビ ・ 10/6(火) 21:00〜21:54 (54分)", programMeta("フジテレビ", start, start + 54 * 60_000, tokyo))
-        assertEquals("10/6(火) 21:00〜22:30 (1時間30分)", programMeta(null, start, start + 90 * 60_000, tokyo))
+        assertEquals("フジテレビ ・ 10/6(火) 21:00〜21:54 (54 分)", programMeta("フジテレビ", start, start + 54 * 60_000, tokyo))
+        assertEquals("10/6(火) 21:00〜22:30 (1 時間 30 分)", programMeta(null, start, start + 90 * 60_000, tokyo))
         assertEquals("局 ・ 10/6(火) 21:00", programMeta("局", start, null, tokyo))
     }
 }

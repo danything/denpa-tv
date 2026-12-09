@@ -46,7 +46,7 @@ suspend fun connect(
             ConnectStep.NeedsLogin(base, code, url)
         }
     } catch (e: IOException) {
-        ConnectStep.Failed(e.message ?: "denpa に繋がりません")
+        ConnectStep.Failed(e.message ?: "denpa に接続できません")
     }
 }
 

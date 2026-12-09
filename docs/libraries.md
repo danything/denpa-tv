@@ -220,7 +220,7 @@ DataStore と通信の待ちに使う。AndroidX が既に依存しているの�
 
 - 字は `ui/DenpaFont.kt` の1つだけ (`DenpaApp.denpaFont`)。字幕は `typeface` を、画面は `DenpaTheme` が渡す
   放送の字を `TextStyle.broadcast()` で当てる。太さは1つだけで、Typeface から作った字体は `fontWeight` を見ないので、
-  太い番組名 (カード) は端末が太らせた字 (`Typeface.create(…, BOLD)`) にする。こちらの字と混ざる1行 (操作バーの「局名 画質」「番組名 あと12分」・「局 ・ 日時」の行) は、
+  太い番組名 (カード) は端末が太らせた字 (`Typeface.create(…, BOLD)`) にする。こちらの字と混ざる1行 (操作バーの「局名 画質」「番組名 あと 12 分」・「局 ・ 日時」の行) は、
   放送の字に `appendBroadcast` で印を付けて、描くときに字体を当てる (`TitleLines`)
 - 放送の字 (画面のほう) は OpenType の `palt` を入れて組む (`BROADCAST_FEATURES`)。詰まるのは全角の英数字・記号 (U+FF01–FF5E) だけで、
   「ＮＨＫ総合１」「（再）」が間延びしない。字 (全角のまま) は替えない。**字幕には当てない** (ARIB が字の間と表示区画を決めている。
@@ -279,7 +279,7 @@ debug の APK の単体テストでは見つからない。そこで release と
 | --- | --- |
 | **縮めた APK は `minified` の build type** (`initWith(release)`、署名だけ debug の鍵) | Macrobenchmark の `benchmark` と同じ作り。release の鍵は CI のシークレットにしか無く、PR では使えない。R8 の設定は release そのまま |
 | **テストはアプリと別の APK・別のプロセス** (`com.android.test` の self-instrumenting。これも Macrobenchmark と同じ) | アプリの `androidTest` は縮めたアプリと同じプロセスで動き、テストが使うクラス (Kotlin の標準ライブラリ・`androidx.tracing`) を R8 が消してしまう (試したら `ClassNotFoundException: androidx.tracing.Trace` で起き上がらなかった)。アプリに keep を足すと縮め方が release とずれる。外から触れば縮め方はそのままで、アプリが落ちてもテストは生き残り、落ちた記録 (logcat の crash) を失敗の文に入れられる |
-| **アプリのクラスには触らない** | 縮めると名前が変わり、使わないものは消える。触るのは Android の API だけ: 起動とリンク (`denpa://…`) は Intent、見るのは画面の文字 (アクセシビリティツリー) とスクリーンショット (`UiAutomation.takeScreenshot`)、キーは `UiAutomation`。繋ぐ先も DataStore に直に書けない (別のプロセスで、アプリは debuggable でない) ので、繋ぐ画面の欄に URL を入れて「繋ぐ」を押す |
+| **アプリのクラスには触らない** | 縮めると名前が変わり、使わないものは消える。触るのは Android の API だけ: 起動とリンク (`denpa://…`) は Intent、見るのは画面の文字 (アクセシビリティツリー) とスクリーンショット (`UiAutomation.takeScreenshot`)、キーは `UiAutomation`。繋ぐ先も DataStore に直に書けない (別のプロセスで、アプリは debuggable でない) ので、繋ぐ画面の欄に URL を入れて「接続」を押す |
 | **映像が出たかはスクリーンショットの色で見る** | 偽の映像は地を1色にしてあり (`scripts/smoke-media.sh`)、画面を撮ってその色の点が 3 割を超えたら出ている。Player の状態は外から読めない |
 | **偽の denpa はテストのプロセスで 127.0.0.1 に立てる** (`java.net.ServerSocket` で HTTP/1.1 を数十行) | Android には `com.sun.net.httpserver` が無い。MockWebServer (OkHttp) は Range・SSE を出し分けるのに Dispatcher を書くことになり、手で書くのと手間が変わらないので足さない |
 | **映像は H.264 だけ** (fragmented MP4 と Matroska、合わせて約 100 KB をリポジトリに置く) | Android TV のエミュレータは MPEG-2 のデコーダを有効にしていない (`c2.android.mpeg2.decoder` は `domain="tv"` で、エミュレータでは使えない)。元の TS (MPEG-2) の再生は確かめられない |

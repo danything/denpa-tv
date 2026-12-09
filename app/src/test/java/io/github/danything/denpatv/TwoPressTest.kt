@@ -37,9 +37,9 @@ class RecordingCardTest {
         assertEquals(0.5f, rec(resumeMs = 900_000).watched)
         assertNull(rec(resumeMs = null).watched)
         assertNull(rec(durationMs = null, resumeMs = 900_000).watched)
-        assertEquals("30分", durationLabel(1_800_000))
-        assertEquals("1時間", durationLabel(3_600_000))
-        assertEquals("1時間24分", durationLabel(84 * 60_000 + 10_000))
-        assertEquals(listOf("AV1", "H.265", "H.264", "元のTS"), rec(codecs = listOf("mpeg2", "h264", "hevc", "av1")).codecLabels)
+        assertEquals("30 分", durationLabel(1_800_000))
+        assertEquals("1 時間", durationLabel(3_600_000))
+        assertEquals("1 時間 24 分", durationLabel(84 * 60_000 + 10_000))
+        assertEquals(listOf("AV1", "H.265", "H.264", "元の TS"), rec(codecs = listOf("mpeg2", "h264", "hevc", "av1")).codecLabels)
     }
 }

@@ -98,7 +98,7 @@ internal fun liveFacts(service: Service, info: ProgramInfo?, at: Long): DetailFa
             else -> null
         },
         progress = (at - now.startAt).coerceAtLeast(0) to (now.endAt - now.startAt),
-        progressLabel = "あと${now.remainingMinutes(at)}分",
+        progressLabel = "あと ${now.remainingMinutes(at)} 分",
         description = info?.description.orEmpty(),
         extended = info?.extended.orEmpty(),
     )

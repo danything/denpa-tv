@@ -144,7 +144,7 @@ fun LivePlayerScreen(repo: Repository, onLeave: () -> Unit, onUnauthorized: () -
      * denpa のライブは録画にだけ譲る。チューナーを取り上げられると denpa はストリームを閉じ、どの録画に譲ったかを通知 (`yielded`) で流す。
      * 閉じたらいつもどおり同じ局をリクエストし直し (使ってよい台が空いていればそこに入り、見ているものは変わらない)、
      * **リクエストし直しても映らなかったときだけ**、その録画の追っかけに切り替える (`YieldPlan`)。メニューの「ライブに戻る」は
-     * 再リクエストを試し、映らなければ追っかけに戻って「録画が終わるまでライブは見られません」
+     * 再リクエストを試し、映らなければ追っかけに戻って「録画が終わるまでライブは観られません」
      */
     /** 通知で来た、譲った録画 (局と録画)。映している局のものだけ使う */
     var kicked by remember { mutableStateOf<DenpaEvent.Yielded?>(null) }
@@ -845,7 +845,7 @@ private fun describe(service: Service, quality: String): AnnotatedString = build
         appendBroadcast(now.title)
         append("  ")
     }
-    append("あと${now.remainingMinutes(System.currentTimeMillis())}分")
+    append("あと ${now.remainingMinutes(System.currentTimeMillis())} 分")
 }
 
 private const val LIVE_HINT = "左右で局を切り替え・決定か下でメニュー・上で局の列・決定の長押しで番組"

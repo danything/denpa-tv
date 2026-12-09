@@ -247,7 +247,7 @@ fun rememberRawCaptions(
         if (path == null) return@LaunchedEffect
         // オフにしてあって、選べる字幕があるかはもう分かっている
         if (!reading && state.available) return@LaunchedEffect
-        /** 続けて断られた回数。元のTSが無い・映像が開かないままのときにリクエストし続けない */
+        /** 続けて断られた回数。元の TS が無い・映像が開かないままのときにリクエストし続けない */
         var refused = 0
         while (true) {
             // 映像が流れはじめる (リクエストし直した映像を TsExtractor が読みはじめる) まで待つ。
@@ -267,7 +267,7 @@ fun rememberRawCaptions(
                 throw e
             } catch (_: CaptionFeed.Refused) {
                 // 404 (映像のエンドポイントがまだ開いていない・繋ぎ直しの間)。少し待ってリクエストし直す。
-                // 続くなら、録画はやめる (元のTSが無い)。ライブは間を空けてリクエストし続ける (チューナーの立ち上がりが遅いこともある)
+                // 続くなら、録画はやめる (元の TS が無い)。ライブは間を空けてリクエストし続ける (チューナーの立ち上がりが遅いこともある)
                 if (++refused >= MAX_REFUSED) {
                     if (fromMs != null) return@LaunchedEffect
                     delay(SLOW_RETRY_MS)

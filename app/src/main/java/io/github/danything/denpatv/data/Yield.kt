@@ -52,12 +52,12 @@ object YieldPlan {
     }
 
     /** 切り替えたときの通知。番組名は放送の字で出すので、呼ぶ側が挟む (前・後) */
-    const val SWITCHED_HEAD = "録画のため局を切り替えました: "
-    const val SWITCHED_TAIL = " (録画中の番組を再生しています)"
+    const val SWITCHED_HEAD = "録画が始まったため、局を切り替えました。"
+    const val SWITCHED_TAIL = " (録画中) を再生しています"
 
     /** 「ライブに戻る」を試して入れなかったときの通知 */
     fun refused(endAt: Long, zone: TimeZone = TimeZone.getDefault()): String =
-        "録画が終わるまでライブは見られません (${SimpleDateFormat("HH:mm", Locale.JAPAN).apply { timeZone = zone }.format(Date(endAt))})"
+        "録画が終わるまでライブは観られません (${SimpleDateFormat("HH:mm", Locale.JAPAN).apply { timeZone = zone }.format(Date(endAt))})"
 
     /** メニューのボタン。押すとリクエストし直す */
     const val BACK_TO_LIVE = "ライブに戻る"

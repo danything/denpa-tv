@@ -83,10 +83,15 @@ fun SetupScreen(app: DenpaApp) {
     val deviceName = remember { "denpa TV (${Build.MODEL})" }
 
     val connectButton = remember { FocusRequester() }
+    val cancelButton = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         text = app.settings.lastServer.first() ?: "http://"
-        // 最初は「繋ぐ」にフォーカスする (入力欄にフォーカスするとキーボードが開いて QR が隠れる)
-        runCatching { connectButton.requestFocus() }
+    }
+    // 画面が替わるたびにボタンへフォーカスを置く (消えたボタンにフォーカスが残ると、リモコンでどこへも動けない)。
+    // 待っている間は「接続」(入力欄にフォーカスするとキーボードが開いて QR が隠れる)、ログインを待つ間は「取消」
+    val loggingIn = state is SetupState.Login
+    LaunchedEffect(loggingIn) {
+        runCatching { (if (loggingIn) cancelButton else connectButton).requestFocus() }
     }
 
     /** URL を確かめて先へ進める。スマホに返す HTML を返す */
@@ -106,7 +111,7 @@ fun SetupScreen(app: DenpaApp) {
                     val outcome = pollForToken(step.code, { api.deviceToken(step.base, step.code.deviceCode) })
                     when (outcome) {
                         is PairingOutcome.Paired -> app.settings.connect(step.base.toString(), outcome.token)
-                        PairingOutcome.Expired -> message = "時間切れです (10 分)。もう一度やり直してください"
+                        PairingOutcome.Expired -> message = "時間切れです (${step.code.expiresIn / 60} 分)。もう一度やり直してください"
                         is PairingOutcome.Failed -> message = "登録できませんでした (${outcome.reason})"
                     }
                     if (outcome !is PairingOutcome.Paired) state = SetupState.Waiting
@@ -151,7 +156,7 @@ fun SetupScreen(app: DenpaApp) {
                         )
                     }
                     Text("スマホが移らないときは、左の QR か次の URL を開いてください: ${current.verificationUrl}", style = MaterialTheme.typography.bodySmall)
-                    DenpaButton(onClick = { polling?.cancel(); state = SetupState.Waiting }, primary = false) { Text("キャンセル") }
+                    DenpaButton(onClick = { polling?.cancel(); state = SetupState.Waiting }, primary = false, modifier = Modifier.focusRequester(cancelButton)) { Text("取消") }
                 }
             }
             else -> {
@@ -193,7 +198,7 @@ fun SetupScreen(app: DenpaApp) {
                         onClick = { scope.launch { submit(text) } },
                         enabled = state != SetupState.Checking,
                         modifier = Modifier.focusRequester(connectButton),
-                    ) { Text("繋ぐ") }
+                    ) { Text("接続") }
                     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
