@@ -8,7 +8,6 @@ import io.github.danything.denpatv.data.LiveQuality
 import io.github.danything.denpatv.data.PlayAudio
 import io.github.danything.denpatv.data.PlayAuto
 import io.github.danything.denpatv.data.PlayChoice
-import io.github.danything.denpatv.data.PlayOffer
 import io.github.danything.denpatv.data.PlaybackInfo
 import io.github.danything.denpatv.data.PlaybackLookup
 import io.github.danything.denpatv.data.PlaybackPaths
@@ -27,23 +26,16 @@ import org.junit.Test
 
 /** 録画の観方 (denpa の `playback`・`stream`・`chapters`)。docs/api.md の例の形式で */
 class PlaybackTest {
-    /** エンコード済み (AV1) と、詰め替え・変換・元の TS */
+    /** エンコード済みのファイルの時刻で数える録画 */
     private val encoded = PlaybackInfo(
         duration = 1790.5,
         axis = "encoded",
-        offers = listOf(
-            PlayOffer("av1", "file", "encoded"),
-            PlayOffer("h264", "stream"),
-            PlayOffer("av1", "stream"),
-            PlayOffer("mpeg2", "raw"),
-        ),
     )
 
     /** エンコード前 (元の TS だけ) */
     private val tsOnly = PlaybackInfo(
         duration = 1800.0,
         axis = "ts",
-        offers = listOf(PlayOffer("h264", "stream"), PlayOffer("av1", "stream"), PlayOffer("mpeg2", "raw")),
     )
 
     /** denpa が選んだ観方 (`auto`) を、どれで観るかに直す */
@@ -154,7 +146,6 @@ class PlaybackApiTest {
         val playable = Playable(listOf(LiveQuality.Av1, LiveQuality.H264))
         val found = api.playback(base, 12, playable) as PlaybackLookup.Found
         assertEquals("encoded", found.info.axis)
-        assertEquals(PlayOffer("mpeg2", "raw"), found.info.offers.last())
         assertEquals(PlayAuto("file", "av1", "encoded"), found.info.auto)
         assertEquals("/api/recordings/12/playback?playable=av1,h264", denpa.requests.take().target)
         // 選べなければ null

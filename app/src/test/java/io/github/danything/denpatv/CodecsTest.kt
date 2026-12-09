@@ -17,8 +17,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CodecsTest {
-    private val tv = Decoders(av1 = true, h264 = true, mpeg2 = true, av1Hardware = true, mpeg2Hardware = true, hevcHardware = true)
-    private val stick = Decoders(av1 = true, h264 = true, mpeg2 = true, av1Hardware = false, mpeg2Hardware = false)
+    private val tv = Decoders(av1 = true, mpeg2 = true, av1Hardware = true, mpeg2Hardware = true, hevcHardware = true)
+    private val stick = Decoders(av1 = true, mpeg2 = true, av1Hardware = false, mpeg2Hardware = false)
 
     /** denpa に伝える再生できる形式は、ハードでデコードできる MPEG-2・AV1・H.265 と、H.264 (並びは denpa が見ない) */
     @Test

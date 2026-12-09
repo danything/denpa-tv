@@ -13,7 +13,6 @@ import android.os.Build
  */
 data class Decoders(
     val av1: Boolean,
-    val h264: Boolean,
     val mpeg2: Boolean,
     val av1Hardware: Boolean = av1,
     val mpeg2Hardware: Boolean = mpeg2,
@@ -38,7 +37,6 @@ data class Decoders(
             val av1 = "video/av01"
             return Decoders(
                 av1 = any(av1),
-                h264 = any(MediaFormat.MIMETYPE_VIDEO_AVC),
                 mpeg2 = any(MediaFormat.MIMETYPE_VIDEO_MPEG2),
                 av1Hardware = hardware(av1),
                 mpeg2Hardware = hardware(MediaFormat.MIMETYPE_VIDEO_MPEG2),
@@ -119,7 +117,7 @@ enum class LiveQuality(val codec: String, val label: String, val mime: String) {
             return entries.firstOrNull { it.codec == codec }
         }
 
-        /** 録画の観方 (`playback` の `auto`・`offers`) の `codec`。元の TS は `mpeg2` と書く */
+        /** 録画の観方 (`playback` の `auto`) の `codec`。元の TS は `mpeg2` と書く */
         fun ofPlayback(codec: String): LiveQuality? = if (codec == "mpeg2") Raw else ofHeader(codec)
     }
 }
