@@ -64,17 +64,17 @@ fun SettingsScreen(repo: Repository, onLicenses: () -> Unit) {
                     }
                 },
             )
-            // アプリの版。開いたときにも (12 時間に1回) 確かめているが、ここでは今すぐ確かめる。
-            // 新しい版がある・入れられる・取ってきている・入れている・失敗した: 録画の一覧の頭と同じ1行で、押すと入れる
+            // アプリのバージョン。開いたときにも (12 時間に1回) 確かめているが、ここでは今すぐ確かめる。
+            // 新しいバージョンがある・入れられる・取ってきている・入れている・失敗した: 録画の一覧の頭と同じ1行で、押すと入れる
             val updater = app.updater
             val state by updater.state.collectAsState()
             val notice = state.notice()
             WideButton(
-                "バージョン v${updater.current}" + if (updater.dev) " (開発版)" else "",
+                "バージョン v${updater.current}" + if (updater.dev) " (開発ビルド)" else "",
                 when (val s = state) {
                     UpdateState.Checking -> "確認中…"
                     is UpdateState.UpToDate -> s.latest?.let { "最新です ($it)" } ?: "リリースがまだありません"
-                    is UpdateState.DevBuild -> "開発版はアップデートしません" + (s.latest?.let { " (最新 $it)" } ?: "")
+                    is UpdateState.DevBuild -> "開発ビルドはアップデートしません" + (s.latest?.let { " (最新 $it)" } ?: "")
                     is UpdateState.CheckFailed -> s.message
                     // 裏で取ってきている (録画の一覧の頭には出さない)
                     is UpdateState.Preparing -> "${s.update.label} をダウンロード中 ${s.percent}%"
@@ -82,7 +82,7 @@ fun SettingsScreen(repo: Repository, onLicenses: () -> Unit) {
                 },
                 onClick = { if (notice != null) updater.act() else updater.checkNow() },
             )
-            // 繋いだ denpa の版。古すぎれば要る版を言う (止めはしない。docs/pairing.md の「要る denpa の版」)
+            // 繋いだ denpa のバージョン。古すぎれば要るバージョンを言う (止めはしない。docs/pairing.md の「要る denpa のバージョン」)
             val warning = repo.denpaWarning
             (warning ?: repo.denpaVersion?.let { "denpa $it" })?.let {
                 Text(

@@ -76,7 +76,7 @@ class DenpaApiTest {
         assertEquals(RecordResult.Failed("いま流れている番組が番組表に見つかりません"), api.recordNow(base, 1))
         denpa.enqueue("""{"message":"この番組は放送が終わっています"}""", code = 400)
         assertEquals(RecordResult.Failed("この番組は放送が終わっています"), api.recordNow(base, 1))
-        // 通ったのに答えが読めない (版のずれ)。予約できたとは言わない
+        // 通ったのに答えが読めない (バージョンのずれ)。予約できたとは言わない
         denpa.enqueue("<html></html>")
         assertEquals(RecordResult.Failed("denpa の応答を読めません (200)"), api.recordNow(base, 1))
     }
@@ -187,7 +187,7 @@ class DenpaApiTest {
         // encoded は見ない (録り終えたかは state だけで決める)
         assertFalse(parseRecordingState("""{"id":12,"encoded":true,"state":"recording"}""", warnings::add)?.finished == true)
         assertTrue(warnings.isEmpty())
-        // 形式が違う (版のずれ): 言うだけで、終わっていないとみなす
+        // 形式が違う (バージョンのずれ): 言うだけで、終わっていないとみなす
         assertFalse(parseRecordingState("""{"encoded":true}""", warnings::add)?.finished == true)
         assertFalse(parseRecordingState("<html></html>", warnings::add)?.finished == true)
         assertEquals(2, warnings.size)

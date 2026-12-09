@@ -75,7 +75,7 @@ class ConnectTest {
     @Test
     fun denpa_らしい_health_の返事() {
         assertEquals(DenpaHealth("v1.44.0"), parseDenpaHealth("{\"ok\":true,\"version\":\"v1.44.0\",\"update\":null}"))
-        // 版を返す前の denpa (1.8.0 より前)
+        // バージョンを返す前の denpa (1.8.0 より前)
         assertEquals(DenpaHealth(null), parseDenpaHealth("{\"ok\":true}"))
         assertNull(parseDenpaHealth("ok"))
         assertNull(parseDenpaHealth("[]"))

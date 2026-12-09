@@ -73,7 +73,7 @@ class CaptionTextTest {
     }
 
     @Test
-    fun 知らない版と崩れた1枚は描かない() {
+    fun 知らないバージョンと崩れた1枚は描かない() {
         assertNull(page("""{"v":2,"plane":[960,540],"runs":[]}"""))
         assertNull(page("""{"plane":[960,540],"runs":[]}"""))
         assertNull(page("""{"v":1,"plane":[0,540],"runs":[]}"""))

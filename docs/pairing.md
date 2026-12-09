@@ -1,6 +1,6 @@
 # denpa に繋ぐ
 
-手順の短い版は [README](../README.md#denpa-に繋ぐ)。
+短い手順は [README](../README.md#denpa-に繋ぐ)。
 
 1. 初めて開くと、繋ぐ画面に QR コードが出る。スマホをテレビと同じ Wi-Fi に繋いで読む (テレビの中の小さなページが開く)
 2. ブラウザで denpa を開いている URL を入れて送る (例: `http://192.168.1.10:3000/`、`https://denpa.example.jp/`)。

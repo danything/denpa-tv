@@ -44,7 +44,7 @@ android {
     }
 
     /*
-     * 新しい版を引く GitHub のリリース (Updater)。**debug だけ** ビルドのときに `DENPA_TV_UPDATE_API` で差し替えられる
+     * 新しいバージョンを引く GitHub のリリース (Updater)。**debug だけ** ビルドのときに `DENPA_TV_UPDATE_API` で差し替えられる
      * (手元のエミュレータで、偽のリリースから上げる流れを確かめる。docs/release.md の「アプリの中のアップデートを確かめる」)。
      * release・minified は差し替えない
      */
@@ -62,7 +62,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         /*
-         * 端末で確かめる版 (:smoke の SmokeTest)。**release と同じに R8 で縮め、署名だけ debug の鍵** にする
+         * 端末で確かめるビルド (:smoke の SmokeTest)。**release と同じに R8 で縮め、署名だけ debug の鍵** にする
          * (Macrobenchmark の `benchmark` と同じ作り)。縮めた APK にしか出ない落ち方がある (denpa-tv#24) ので debug では
          * 確かめられず、release の鍵は CI のシークレットにしか無い
          */
@@ -80,7 +80,7 @@ android {
 
     buildFeatures {
         compose = true
-        // 新しい版と比べるのに VERSION_NAME を使う (Updater)
+        // 新しいバージョンと比べるのに VERSION_NAME を使う (Updater)
         buildConfig = true
     }
 

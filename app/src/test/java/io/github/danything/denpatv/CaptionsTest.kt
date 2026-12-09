@@ -149,7 +149,7 @@ class CaptionsTest {
             frame(out, 0x22, 0x1_0000_0000L, page.toByteArray())
             // 消す (runs が空)
             frame(out, 0x22, 0x1_0000_1000L, """{"v":1,"plane":[960,540],"duration":null,"runs":[]}""".toByteArray())
-            // 知らない版は描かない1枚 (前の1枚は消える)
+            // 知らないバージョンは描かない1枚 (前の1枚は消える)
             frame(out, 0x22, 0x1_0000_2000L, """{"v":2,"plane":[960,540],"runs":[]}""".toByteArray())
             // JSON でなければ読み捨てる
             frame(out, 0x22, 0x1_0000_3000L, "{".toByteArray())

@@ -85,7 +85,7 @@ fun parseRecordingJikkyo(json: JsonObject?, warn: (String) -> Unit = {}): Record
     val channel = (obj?.get("channel") as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     val head = (obj?.get("head") as? JsonPrimitive)?.doubleOrNull
     if (channel == null || head == null) {
-        warn("録画の jikkyo の形式が違います (denpa の版が違う?): ${raw.toString().take(200)}")
+        warn("録画の jikkyo の形式が違います (denpa のバージョンが違う?): ${raw.toString().take(200)}")
         return null
     }
     val end = (obj["end"] as? JsonPrimitive)?.doubleOrNull

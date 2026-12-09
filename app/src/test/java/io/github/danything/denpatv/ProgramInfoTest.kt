@@ -65,7 +65,7 @@ class ProgramInfoTest {
         }
     }
 
-    /** 形式がずれていても (denpa の版のずれ) 読めるところは読み、ずれた鍵だけ捨てて言う */
+    /** 形式がずれていても (denpa のバージョンのずれ) 読めるところは読み、ずれた鍵だけ捨てて言う */
     @Test
     fun 形式のずれは言って続ける() {
         val info = parseProgramInfo(

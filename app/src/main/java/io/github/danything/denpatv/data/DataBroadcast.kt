@@ -152,7 +152,7 @@ data class TextRequest(val value: String, val maxLength: Int, val characterType:
 
 /**
  * **ページとのやり取り** (1 通は JSON の文字列 1 つ)。アプリ → ページのものを組み立て、ページ → アプリのものを読む。
- * 形の合わないものは読み捨てる (denpa の版のずれ。止めるほどのことではない)
+ * 形の合わないものは読み捨てる (denpa のバージョンのずれ。止めるほどのことではない)
  */
 object DataPage {
     /** ページの場所 (denpa のルートからの相対) */

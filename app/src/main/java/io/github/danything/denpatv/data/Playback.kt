@@ -41,7 +41,7 @@ data class PlayOffer(val codec: String, val way: String, val source: String? = n
 @Immutable
 @Serializable
 data class PlayAuto(val way: String, val codec: String, val source: String? = null) {
-    /** どれで観るか。知らない `way`・`source` の無いファイルは null (版のずれ) */
+    /** どれで観るか。知らない `way`・`source` の無いファイルは null (バージョンのずれ) */
     fun choice(): PlayChoice? = when (way) {
         "file" -> source?.let { PlayChoice.File(codec, it) }
         "stream" -> PlayChoice.Stream(codec)

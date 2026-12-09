@@ -105,7 +105,7 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
         return list.remove(id)
     }
 
-    /** 繋いだ denpa の版 (`api/health` の `version`)。確かめる前・届かなければ null */
+    /** 繋いだ denpa のバージョン (`api/health` の `version`)。確かめる前・届かなければ null */
     var denpaVersion by mutableStateOf<String?>(null)
         private set
 
@@ -114,7 +114,7 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
         private set
 
     /**
-     * 繋いだ denpa の版を確かめる。通知 (`api/events`) に繋がるたび (denpa を上げて立ち上げ直したときも) に1度。
+     * 繋いだ denpa のバージョンを確かめる。通知 (`api/events`) に繋がるたび (denpa を上げて立ち上げ直したときも) に1度。
      * 届かなければ前のまま
      */
     private suspend fun checkVersion() {
@@ -157,7 +157,7 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
     private var dataPageKnown: Boolean? = null
 
     /**
-     * **denpa がデータ放送のページを持っているか。** 持っていない denpa (古い版) なら、再生の画面に「データ放送」を出さない。
+     * **denpa がデータ放送のページを持っているか。** 持っていない denpa (古いバージョン) なら、再生の画面に「データ放送」を出さない。
      * 控えが無ければ聞く。分からなければ false (控えないので、次に開いた画面で聞き直す)。アクセストークンが取り消されていれば `Unauthorized`
      */
     suspend fun dataPage(): Boolean {

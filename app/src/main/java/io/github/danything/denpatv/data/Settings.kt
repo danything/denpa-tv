@@ -18,7 +18,7 @@ data class Connection(val server: String, val token: String?)
 
 /**
  * 覚えておくもの: 繋ぐ先 (とアクセストークン)・ライブの画質と最後に観た局・CM を飛ばすか・録画の速さ・字幕・実況 (流すか・一覧を出すか)・音声 (名前とデュアルモノの側)・
- * データ放送を自動で受信するか・アップデートを確かめた時刻と、押して許可の画面へ送った版。
+ * データ放送を自動で受信するか・アップデートを確かめた時刻と、押して許可の画面へ送ったバージョン。
  *
  * **アクセストークンは暗号化せずアプリの領域に置く。** EncryptedSharedPreferences (androidx.security-crypto) は
  * 2025 年に全部非推奨になった。アプリの領域は他のアプリから読めず、アクセストークンは denpa の画面からいつでも外せる
@@ -152,7 +152,7 @@ class Settings(private val context: Context) {
         context.dataStore.edit { it[skipCmKey] = skip }
     }
 
-    /** 最後に新しい版を確かめた時刻 (エポック ms) と、そのとき見つけた版 (`Update` の JSON。無ければ null) */
+    /** 最後に新しいバージョンを確かめた時刻 (エポック ms) と、そのとき見つけたバージョン (`Update` の JSON。無ければ null) */
     suspend fun lastUpdateCheck(): Pair<Long, String?> = context.dataStore.data.first().let {
         (it[updateCheckedKey] ?: 0L) to it[updateKey]
     }
@@ -164,7 +164,7 @@ class Settings(private val context: Context) {
         }
     }
 
-    /** 押して許可の画面へ送った版 (`InstallRequest`)。無ければ null */
+    /** 押して許可の画面へ送ったバージョン (`InstallRequest`)。無ければ null */
     suspend fun installRequest(): InstallRequest? = context.dataStore.data.first().let { prefs ->
         prefs[installRequestKey]?.let { InstallRequest(it, prefs[installRequestAtKey] ?: 0L) }
     }

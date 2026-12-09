@@ -97,7 +97,7 @@ const val CAPTION_STROKE_WIDTH = 1.5f
 /** 点滅の間 (ミリ秒)。出ている時間と消えている時間。denpa の `FLASH_MS` */
 const val CAPTION_FLASH_MS = 500L
 
-/** 読める形式の版。**知らない版は描かない** (denpa は互換の無い変え方をしたら上げる) */
+/** 読める形式のバージョン。**知らないバージョンは描かない** (denpa は互換の無い変え方をしたら上げる) */
 const val CAPTION_TEXT_VERSION = 1
 
 /** 空白として字を描かない字。libaribcaption の IsSpaceCharacter (denpa の `isSpace`) と同じ */
@@ -156,8 +156,8 @@ private val DRCS_BITS = setOf(1, 2, 4, 8)
 private const val MAX_DRCS = 256
 
 /**
- * 1枚を読む。**知らない版・形式の崩れた1枚は null** (描かない)。足された鍵は読み捨てる。
- * 読めない run (色や座標が無い) は、その run だけ捨てる (denpa の版の違い。止めるほどのことではない)
+ * 1枚を読む。**知らないバージョン・形式の崩れた1枚は null** (描かない)。足された鍵は読み捨てる。
+ * 読めない run (色や座標が無い) は、その run だけ捨てる (denpa のバージョンの違い。止めるほどのことではない)
  */
 fun parseCaptionPage(element: JsonElement?): CaptionPage? {
     val obj = element as? JsonObject ?: return null
@@ -234,7 +234,7 @@ class CaptionPages(private val atMs: LongArray, private val pages: List<CaptionP
     }
 
     companion object {
-        /** `captions.json` を読む。知らない版・形式が違えば null。読めない1枚だけは捨てる */
+        /** `captions.json` を読む。知らないバージョン・形式が違えば null。読めない1枚だけは捨てる */
         fun parse(json: String): CaptionPages? {
             val obj = runCatching { lenientJson.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
             if (obj.int("v") != CAPTION_TEXT_VERSION) return null

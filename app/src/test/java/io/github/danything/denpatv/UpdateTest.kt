@@ -30,7 +30,7 @@ import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
 
-/** アプリの中のアップデート: 版の比べ方・SHA256SUMS の読み方・リリースの選び方 (scripts/install.sh と同じ) */
+/** アプリの中のアップデート: バージョンの比べ方・SHA256SUMS の読み方・リリースの選び方 (scripts/install.sh と同じ) */
 class UpdateTest {
     /** REQUEST_INSTALL_PACKAGES が未設定 (許可の画面で触っていない) */
     private val unset = AppOpsManager.MODE_DEFAULT
@@ -42,12 +42,12 @@ class UpdateTest {
     private fun v(text: String) = Version.parse(text)!!
 
     @Test
-    fun 版を比べる() {
+    fun バージョンを比べる() {
         assertTrue(v("v0.4.0") > v("0.3.0"))
         assertTrue(v("0.10.0") > v("0.9.9"))
         assertTrue(v("1.0.0") > v("0.99.99"))
         assertEquals(0, v("v0.3.0").compareTo(v("0.3.0")))
-        // 試し版は同じ数字の正式版より前、前の版よりは後
+        // プレリリースは同じ数字の正式リリースより前、前のバージョンよりは後
         assertTrue(v("0.4.0-rc.1") < v("0.4.0"))
         assertTrue(v("0.4.0-rc.1") > v("0.3.0"))
         // semver の例の並び
@@ -58,7 +58,7 @@ class UpdateTest {
     }
 
     @Test
-    fun 手元でビルドした版は上げない() {
+    fun 手元でビルドしたものは上げない() {
         assertTrue(isDevBuild("0.0.0-dev"))
         assertTrue(isDevBuild("なにか"))
         assertFalse(isDevBuild("0.3.0"))
@@ -78,7 +78,7 @@ class UpdateTest {
         GitHubRelease(tag, draft, assets.map { GitHubAsset(it, "https://example.invalid/$tag/$it") })
 
     @Test
-    fun いちばん新しい版を選ぶ_試し版も含む() {
+    fun いちばん新しいバージョンを選ぶ_プレリリースも含む() {
         val releases = listOf(
             release("v0.5.0", "denpa-tv-0.5.0.apk", "SHA256SUMS", draft = true),
             release("v0.4.1-rc.1", "denpa-tv-0.4.1-rc.1.apk", "SHA256SUMS"),
@@ -90,7 +90,7 @@ class UpdateTest {
         assertEquals("v0.4.1-rc.1", update.label)
         assertEquals("denpa-tv-0.4.1-rc.1.apk", update.apkName)
         assertEquals("https://example.invalid/v0.4.1-rc.1/SHA256SUMS", update.sumsUrl)
-        // 並びが作った順でなくても版で選ぶ
+        // 並びが作った順でなくてもバージョンで選ぶ
         assertEquals("0.4.1-rc.1", selectUpdate(releases.reversed(), v("0.3.0"))!!.version)
         // 新しいものが無ければ null
         assertNull(selectUpdate(releases, v("0.4.1-rc.1")))
@@ -200,19 +200,19 @@ class UpdateTest {
 
     /** 許可の画面へ送ったあと、アプリが閉じられて開き直したとき (denpa-tv#32) */
     @Test
-    fun 許可の画面へ送った版を_開き直したときに続けて入れるか() {
+    fun 許可の画面へ送ったバージョンを_開き直したときに続けて入れるか() {
         val at = 1_000_000L
         val request = InstallRequest("0.4.0", at)
         val update = Update("0.4.0", "denpa-tv-0.4.0.apk", "", null)
         val file = File("denpa-tv-0.4.0.apk")
-        // リクエストされた版を入れられる
+        // リクエストされたバージョンを入れられる
         assertEquals(Resume.Start, resumePlan(UpdateState.Ready(update, file), request, at))
         assertEquals(Resume.Start, resumePlan(UpdateState.Available(update), request, at + INSTALL_REQUEST_TTL_MS))
         // 確かめられなかった・裏で取れなかった (Idle に戻る)・取ってきている: リクエストは残す (期限で切れる)
         for (state in listOf(UpdateState.Idle, UpdateState.Checking, UpdateState.CheckFailed("x"), UpdateState.Preparing(update, 10))) {
             assertEquals(state.toString(), Resume.Wait, resumePlan(state, request, at))
         }
-        // その間にもっと新しい版が出たら、リクエストされた版ではないので忘れる
+        // その間にもっと新しいバージョンが出たら、リクエストされたバージョンではないので忘れる
         assertEquals(Resume.Forget, resumePlan(UpdateState.Ready(update.copy(version = "0.4.1"), file), request, at))
         // ずっと後 (許可せずに戻って、何日も後に開いた)・時計が戻った: 勝手に入れ始めない
         assertEquals(Resume.Forget, resumePlan(UpdateState.Ready(update, file), request, at + INSTALL_REQUEST_TTL_MS + 1))
@@ -230,10 +230,10 @@ class UpdateTest {
         assertEquals(InstallStep.Install, installStep(true, unset, asked, "0.8.0", at))
         // 見えない: 初めは許可の画面を開く
         assertEquals(InstallStep.AskPermission, installStep(false, unset, null, "0.8.0", at))
-        // この版で一度送ったあと (戻ってきた・押し直した): 見えなくても入れてみる (本当に無ければ OS が尋ねる)
+        // このバージョンで一度送ったあと (戻ってきた・押し直した): 見えなくても入れてみる (本当に無ければ OS が尋ねる)
         assertEquals(InstallStep.Install, installStep(false, unset, asked, "0.8.0", at + 5_000))
         assertEquals(InstallStep.Install, installStep(false, unset, asked, "0.8.0", at + INSTALL_REQUEST_TTL_MS))
-        // ほかの版・古いリクエスト・時計が戻った: もう一度許可の画面を開く
+        // ほかのバージョン・古いリクエスト・時計が戻った: もう一度許可の画面を開く
         assertEquals(InstallStep.AskPermission, installStep(false, unset, asked, "0.8.1", at))
         assertEquals(InstallStep.AskPermission, installStep(false, unset, asked, "0.8.0", at + INSTALL_REQUEST_TTL_MS + 1))
         assertEquals(InstallStep.AskPermission, installStep(false, unset, asked, "0.8.0", at - 1))
@@ -302,7 +302,7 @@ class UpdateTest {
     }
 
     @Test
-    fun ほかの版の_APK_は捨てる() {
+    fun ほかのバージョンの_APK_は捨てる() {
         val root = Files.createTempDirectory("update").toFile()
         val cache = ApkCache(root)
         val old = Update("0.3.0", "denpa-tv-0.3.0.apk", "", null)
@@ -321,7 +321,7 @@ class UpdateTest {
         cache.clearFailures(new)
         assertEquals(0, cache.failures(new))
 
-        // 新しい版が無い (入れ終えた) ときは全部
+        // 新しいバージョンが無い (入れ終えた) ときは全部
         cache.prune(null)
         assertEquals(emptyList<String>(), root.list()!!.toList())
         root.deleteRecursively()

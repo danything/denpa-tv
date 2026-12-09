@@ -52,7 +52,7 @@ fun RemoteImage(
 
 /**
  * **ぼかした画像** (一覧の上の段・詳細の後ろ)。ごく小さく読んでぼかしたもの (`Images.loadBlurred`) を引き伸ばして描く。
- * 引き伸ばしの間を滑らかに埋める (双線形) ので、それだけでぼけて見える。描くたびにぼかさないので軽く、Android の版で見た目が変わらない
+ * 引き伸ばしの間を滑らかに埋める (双線形) ので、それだけでぼけて見える。描くたびにぼかさないので軽く、Android のバージョンで見た目が変わらない
  */
 @Composable
 fun BlurredImage(url: String, token: String?, modifier: Modifier = Modifier) {

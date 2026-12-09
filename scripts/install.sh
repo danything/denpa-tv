@@ -8,7 +8,7 @@
 #     <テレビの IP>[:ポート]          adb connect する先 (ポートの既定は 5555)
 #     --pair <IP>:<ポート> <コード>   Android 11 以降の「ワイヤレス デバッグ」で、先にペア設定する
 #                                     (テレビの「ペア設定コードでデバイスをペア設定」に出る IP・ポート・コード)
-#     --version v0.2.0                入れる版 (既定は最新のリリース。試し版も含む)
+#     --version v0.2.0                入れるバージョン (既定は最新のリリース。プレリリースも含む)
 #
 # テレビ側で先に済ませておくこと (開発者向けオプション・USB / ネットワーク デバッグ) は docs/install.md。
 # adb が無ければ Google の platform-tools を ~/.cache/denpa-tv に取ってきて使う (入れはしない)。
@@ -25,7 +25,7 @@ usage() {
     cat >&2 <<'EOF'
 使い方: install.sh <テレビの IP>[:ポート] [--pair <IP>:<ポート> <コード>] [--version v0.2.1]
   --pair     Android 11 以降の「ワイヤレス デバッグ」で、先にペア設定する
-  --version  インストールする版 (既定は最新のリリース。プレリリースを含む)
+  --version  インストールするバージョン (既定は最新のリリース。プレリリースを含む)
 EOF
 }
 die() { printf 'エラー: %s\n' "$*" >&2; exit 1; }
@@ -35,7 +35,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --pair) [ $# -ge 3 ] || die '--pair には <IP>:<ポート> と <コード> を指定してください'
             pair=$2 code=$3; shift 3 ;;
-        --version) [ $# -ge 2 ] || die '--version には版を指定してください (例: v0.2.0)'
+        --version) [ $# -ge 2 ] || die '--version にはバージョンを指定してください (例: v0.2.0)'
             version=$2; shift 2 ;;
         -h | --help) usage; exit 0 ;;
         -*) die "不明な引数です: $1" ;;
@@ -70,7 +70,7 @@ fi
 if [ -n "$version" ]; then
     api="https://api.github.com/repos/$REPO/releases/tags/$version"
 else
-    # 試し版 (prerelease) も含めて、いちばん新しいもの
+    # プレリリースも含めて、いちばん新しいもの
     api="https://api.github.com/repos/$REPO/releases?per_page=1"
 fi
 release=$(curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' "$api") ||

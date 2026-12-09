@@ -52,7 +52,7 @@ class PlaybackTest {
         assertEquals(PlayChoice.File("av1", "encoded"), PlayAuto("file", "av1", "encoded").choice())
         assertEquals(PlayChoice.Stream("h264"), PlayAuto("stream", "h264").choice())
         assertEquals(PlayChoice.Stream("mpeg2"), PlayAuto("raw", "mpeg2").choice())
-        // source の無いファイル・知らない way は開かない (版のずれ)
+        // source の無いファイル・知らない way は開かない (バージョンのずれ)
         assertNull(PlayAuto("file", "av1").choice())
         assertNull(PlayAuto("hls", "h264").choice())
         // 中身の形式は流し方で決まる

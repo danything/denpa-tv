@@ -62,7 +62,7 @@ import io.github.danything.denpatv.data.DetailText
 import io.github.danything.denpatv.data.arrangeDetail
 import kotlinx.coroutines.launch
 
-/** 詳細に出す中身。録画 (一覧・再生中) とライブで同じ作り (`ProgramDetailDialog`) */
+/** 詳細に出す中身。録画 (一覧・再生中)・ライブ・番組表で同じ作り (`ProgramDetailDialog`) */
 data class DetailFacts(
     val title: String,
     /** 「局 ・ 10/6(火) 21:00〜21:54 (54分)」(`programMeta`)。頭の局名 (`service`) は放送の字 */
@@ -95,11 +95,11 @@ class DetailAction(val label: String, val primary: Boolean = false, val initial:
 internal const val CLOSE = "閉じる"
 
 /**
- * 番組の詳細。**録画の一覧 (カードの長押し)・録画と追っかけの再生中・ライブ (決定の長押し・情報キー) で同じもの**。
+ * 番組の詳細。**録画の一覧 (カードの長押し)・録画と追っかけの再生中・ライブ (決定の長押し・情報キー)・番組表 (決定) で同じもの**。
  * ブラウザの denpa の詳細 (観る画面の右の欄、`ProgramFacts`) と同じ並びで、テレビの詳細の画面 (Android TV の
  * 詳細ページ) の作りに合わせる:
  *
- * - 左に寄せた1列。**番組名を大きく、その下に1行の「局 ・ 日時 (長さ)」**、ライブなら番組の進みと残り、ボタンの列
+ * - 左に寄せた1列。**番組名を大きく、その下に1行の「局 ・ 日時 (長さ)」**、ライブなら番組の進みと残り、ラベルの列
  *   (録画中の印・ジャンル・映像・音声)
  * - **その下に操作のボタンを横1列**。主な操作が先頭で、「閉じる」が右の端。開いたときは主な操作にフォーカスする (録画は「続きから再生」、
  *   ライブは「録画」)。再生中と、ライブで録っている・録る予定のときは「閉じる」にフォーカスする (映像に戻るだけ)
@@ -351,7 +351,7 @@ private val TEXT_WIDTH = 600.dp
 /** 本文の縁の内側の余白 */
 private val BODY_PADDING = 16.dp
 
-/** ボタンの高さ */
+/** ラベルの高さ */
 private val CHIP_HEIGHT = 30.dp
 
 /** ラベルの頭の印の色。録画中は赤 (一覧のカードの「● 録画中」と同じ)、予約済みは琥珀 (局の列のカードの印と同じ) */

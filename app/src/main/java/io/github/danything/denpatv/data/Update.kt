@@ -9,18 +9,18 @@ import java.net.URI
 import java.security.MessageDigest
 
 /**
- * アプリの中から新しい版に上げる。**scripts/install.sh と同じ選び方・確かめ方**: GitHub のリリース (試し版も含む) の
- * `denpa-tv-<版>.apk` を取り、同じリリースの `SHA256SUMS` とハッシュが合わなければ (無ければ) 入れない。
+ * アプリの中から新しいバージョンに上げる。**scripts/install.sh と同じ選び方・確かめ方**: GitHub のリリース (プレリリースも含む) の
+ * `denpa-tv-<バージョン>.apk` を取り、同じリリースの `SHA256SUMS` とハッシュが合わなければ (無ければ) 入れない。
  * Android の部分 (PackageInstaller・覚えておくところ) は `Updater`
  */
 
-/** 版 (semver)。`v0.4.0`・`0.4.0-rc.1` を読む。比べ方は semver の決まりどおり (試し版は同じ数字の正式版より前) */
+/** バージョン (semver)。`v0.4.0`・`0.4.0-rc.1` を読む。比べ方は semver の決まりどおり (プレリリースは同じ数字の正式リリースより前) */
 data class Version(val major: Int, val minor: Int, val patch: Int, val pre: List<String> = emptyList()) : Comparable<Version> {
     override fun compareTo(other: Version): Int {
         compareValues(major, other.major).let { if (it != 0) return it }
         compareValues(minor, other.minor).let { if (it != 0) return it }
         compareValues(patch, other.patch).let { if (it != 0) return it }
-        // 試し版の印が無いほうが新しい
+        // プレリリースの印が無いほうが新しい
         if (pre.isEmpty() || other.pre.isEmpty()) return compareValues(other.pre.size.coerceAtMost(1), pre.size.coerceAtMost(1))
         for (i in 0 until minOf(pre.size, other.pre.size)) {
             val a = pre[i]
@@ -57,7 +57,7 @@ data class Version(val major: Int, val minor: Int, val patch: Int, val pre: List
     }
 }
 
-/** 手元でビルドした版 (`0.0.0-dev`)。リリースの鍵と署名が違うので上げない */
+/** 手元でビルドしたもの (`0.0.0-dev`)。リリースの鍵と署名が違うので上げない */
 fun isDevBuild(versionName: String): Boolean = Version.parse(versionName)?.let { it.major == 0 && it.minor == 0 && it.patch == 0 } ?: true
 
 /** `sha256sum` の出力 (`<hash>  <name>`、バイナリ扱いなら `<hash> *<name>`) を名前 → ハッシュ (小文字) に */
@@ -95,7 +95,7 @@ data class Update(
 }
 
 /**
- * リリースの中から、**いまより新しい中でいちばん新しい版** を選ぶ。試し版も含む (install.sh と同じ)。
+ * リリースの中から、**いまより新しい中でいちばん新しいバージョン** を選ぶ。プレリリースも含む (install.sh と同じ)。
  * `-debug` の APK (鍵が無いときに debug の署名で出したもの) は上書きできないので選ばない。新しいものが無ければ null
  */
 fun selectUpdate(releases: List<GitHubRelease>, current: Version): Update? = releases.asSequence()
@@ -135,10 +135,10 @@ private fun sha256Hex(file: File): String {
 private fun ByteArray.toHex() = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
 /**
- * 新しい版が見えたときにどうするか。**確かめた APK が手元にあればそれを使う** (取り直さない)。
+ * 新しいバージョンが見えたときにどうするか。**確かめた APK が手元にあればそれを使う** (取り直さない)。
  * 無ければ裏で取ってくる。ただし SHA256SUMS の無いリリースは取っても入れられないので、通知だけ出す
  * (押すと断る文が出る)。裏で何度も取れないときも通知だけ出し、押したら取ってくる。
- * `fresh` は GitHub をいま引いた (開いたときの 12 時間ごと・設定の「確かめる」) とき。そのときは数えずにもう一度取りに行く
+ * `fresh` は GitHub をいま引いた (開いたときの 12 時間ごと・設定の「バージョン」を押した) とき。そのときは数えずにもう一度取りに行く
  */
 enum class Prefetch { Reuse, Download, Offer }
 
@@ -171,7 +171,7 @@ data class InstallRequest(val version: String, val at: Long) {
 const val INSTALL_REQUEST_TTL_MS = 30 * 60 * 1000L
 
 /**
- * 確かめた APK を版ごとに置くところ (`<root>/<版>/<APK>`)。APK の隣に、照らした SHA256SUMS の行 (`<APK>.sha256`) と
+ * 確かめた APK をバージョンごとに置くところ (`<root>/<バージョン>/<APK>`)。APK の隣に、照らした SHA256SUMS の行 (`<APK>.sha256`) と
  * 裏で取れなかった回数 (`failures`) を置く。開き直したときは隣の行とハッシュを計り直して照らし、合えば取り直さない
  */
 class ApkCache(private val root: File) {
@@ -190,7 +190,7 @@ class ApkCache(private val root: File) {
         return null
     }
 
-    /** `keep` の版のほかは捨てる (古い版・入れ終えた版・もっと新しい版が出て要らなくなった版)。null なら全部 */
+    /** `keep` のバージョンのほかは捨てる (古いバージョン・入れ終えたバージョン・もっと新しいバージョンが出て要らなくなったバージョン)。null なら全部 */
     fun prune(keep: Update?) {
         root.listFiles()?.forEach { if (keep == null || it.name != keep.version) it.deleteRecursively() }
     }
@@ -221,7 +221,7 @@ class ApkCache(private val root: File) {
  * GitHub のリリースを引き、APK を取ってくる。`api` は `BuildConfig.UPDATE_API` (debug では差し替えられる)・手元のテストの偽物
  */
 class UpdateSource(private val api: String) {
-    /** いちばん新しい版の候補 (試し版も含めて新しい順に何本か)。並びは作った順なので、版で選び直す */
+    /** いちばん新しいバージョンの候補 (プレリリースも含めて新しい順に何本か)。並びは作った順なので、バージョンで選び直す */
     fun releases(): List<GitHubRelease> {
         val url = URI("$api/releases?per_page=$RELEASES")
         val res = Http.request(url, headers = GITHUB_HEADERS)

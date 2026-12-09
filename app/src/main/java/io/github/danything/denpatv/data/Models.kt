@@ -110,7 +110,7 @@ data class Recording(
     /** 続きの位置 (ミリ秒)。無い・null なら頭から */
     val resumeMs: Long? = null,
     /**
-     * 末尾まで観た時刻 (ミリ秒)。まだなら `JsonNull` (`unwatched`)。形式は問わない (版のずれで一覧ごと読めなくならないように)
+     * 末尾まで観た時刻 (ミリ秒)。まだなら `JsonNull` (`unwatched`)。形式は問わない (バージョンのずれで一覧ごと読めなくならないように)
      */
     val watchedAt: JsonElement = JsonNull,
     /** 予定の終わり (UNIX ミリ秒)。追っかけで観た位置を預けるときの尺に使う */

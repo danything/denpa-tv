@@ -50,7 +50,7 @@ data class ProgramAudio(val componentType: Int, val langs: List<String> = emptyL
 fun parseProgramInfo(text: String, warn: (String) -> Unit): ProgramInfo? {
     val root = runCatching { lenientJson.parseToJsonElement(text) }.getOrNull() as? JsonObject
     if (root == null) {
-        warn("番組の答えがオブジェクトではありません (denpa の版のずれ?)")
+        warn("番組の答えがオブジェクトではありません (denpa のバージョンのずれ?)")
         return null
     }
     val read = Fields(root, warn)
@@ -93,7 +93,7 @@ private class Fields(private val root: JsonObject, private val warn: (String) ->
 
     private fun <T> typed(key: String, pick: (JsonElement) -> T?): T? {
         val value = field(key) ?: return null
-        return pick(value) ?: run { warn("番組の $key の形式が違います (denpa の版のずれ?): $value"); null }
+        return pick(value) ?: run { warn("番組の $key の形式が違います (denpa のバージョンのずれ?): $value"); null }
     }
 
     fun string(key: String) = typed(key) { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }

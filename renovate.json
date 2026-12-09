@@ -18,21 +18,21 @@
   ],
   "packageRules": [
     {
-      "description": "Kotlin のコンパイラプラグイン (Compose / serialization) は Kotlin 本体と同じ版でないと動かない。1本の PR で揃って上げる",
+      "description": "Kotlin のコンパイラプラグイン (Compose / serialization) は Kotlin 本体と同じバージョンでないと動かない。1本の PR で揃って上げる",
       "matchPackageNames": [
         "org.jetbrains.kotlin**"
       ],
       "groupName": "Kotlin"
     },
     {
-      "description": "Media3 は同じ版の部品どうしでしか組めない",
+      "description": "Media3 は同じバージョンの部品どうしでしか組めない",
       "matchPackageNames": [
         "androidx.media3:**"
       ],
       "groupName": "Media3"
     },
     {
-      "description": "danything/denpa-font の版は vX.Y のタグだけ (元フォントを置いた source-… のリリースは版ではない)",
+      "description": "danything/denpa-font のバージョンは vX.Y のタグだけ (元フォントを置いた source-… のリリースはバージョンではない)",
       "matchDatasources": [
         "github-releases"
       ],
