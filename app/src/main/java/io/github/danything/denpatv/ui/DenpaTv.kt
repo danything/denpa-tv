@@ -55,7 +55,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * 画面の行き先。Navigation 3 は戻る履歴をただのリストとして持つ。
- * `link` はリンク (`denpa://…`) で開くたびに変える — 同じ行き先でも画面を作り直す (別の局を映す・録画の一覧に戻す)
+ * `link` はリンク (`denpa://…`) と緊急地震速報で開くたびに変える。同じ行き先でも画面を作り直す (別の局を映す・録画の一覧に戻す)
  */
 @Serializable data class Main(val link: Long = 0) : NavKey
 @Serializable data class Live(val link: Long = 0) : NavKey

@@ -135,6 +135,9 @@ fun RecordingsScreen(
             offline = false
         } catch (_: Unauthorized) {
             onUnauthorized()
+        } catch (e: CancellationException) {
+            // 画面を離れた。エラーにしない
+            throw e
         } catch (e: Exception) {
             error = "denpa から録画の一覧を取得できません: ${e.message}"
         }

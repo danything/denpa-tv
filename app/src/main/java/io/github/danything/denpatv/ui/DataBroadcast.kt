@@ -247,8 +247,10 @@ class DataBroadcast internal constructor(private val base: URI) {
     fun keyDown(keyCode: Int, repeatCount: Int): Boolean =
         act(keys.down(keyCode, repeatCount, open = ready && open && typing == null, canOpen = available || ready || broken))
 
-    /** キーを離した。押したのをページへ渡していれば、離したのも渡して true */
-    fun keyUp(keyCode: Int): Boolean = act(keys.up(keyCode))
+    /** キーを離した。押したのをページへ渡していれば、離したのも渡す */
+    fun keyUp(keyCode: Int) {
+        act(keys.up(keyCode))
+    }
 
     private fun act(action: DataKeyAction): Boolean = when (action) {
         DataKeyAction.Pass -> false
@@ -437,6 +439,10 @@ class DataBroadcast internal constructor(private val base: URI) {
     }
 }
 
+/** データ放送の状態を作る。字幕のストリーム (`autoStart`) と組むので、`rememberDataBroadcast` より先に作っておく */
+@Composable
+fun rememberDataState(repo: Repository): DataBroadcast = remember { DataBroadcast(repo.base) }
+
 /**
  * **データ放送の受け持ち** (`DataBroadcast`)。WebView を作る・捨てる、Cookie、ページへの `init`・`channel`・`receive`・`captions`・`time`、
  * ライブのデータのストリーム (`GET api/services/<id>/data`) を受け持つ。描くのは `DataBroadcastLayer` (PlayerFrame の中)。
@@ -449,10 +455,6 @@ class DataBroadcast internal constructor(private val base: URI) {
  * @param feedKey 変わったらストリームをリクエストし直す (映像をリクエストし直した)
  * @param canFeed ストリームをリクエストしてよいか (映像が流れはじめた。denpa は映像を流していなければ 404 を返す)
  */
-/** データ放送の状態を作る。字幕のストリーム (`autoStart`) と組むので、`rememberDataBroadcast` より先に作っておく */
-@Composable
-fun rememberDataState(repo: Repository): DataBroadcast = remember { DataBroadcast(repo.base) }
-
 @Composable
 fun rememberDataBroadcast(
     state: DataBroadcast,

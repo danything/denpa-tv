@@ -362,7 +362,8 @@ private fun GuideBody(
             onType = {
                 if (it != type) {
                     type = it
-                    serviceId = repo.services.firstOrNull { s -> s.type == it && s.id == serviceId }?.id
+                    // 局の id は種別をまたがないので、種別を替えたら局は選び直す
+                    serviceId = null
                     programId = null
                     jump = GuideJump(null)
                 }
@@ -1077,7 +1078,7 @@ private fun GuideDetail(
     val live = repo.services.firstOrNull { it.id == service.id }
     val shown = guideActions(program, now, airing = live?.airing == true)
     // 主のボタンは1つだけ: 予約があればそれ、無ければ視聴、それも無ければ再生
-    val primary = shown.firstOrNull { it == GuideAction.Reserve } ?: shown.firstOrNull { it == GuideAction.Watch } ?: shown.firstOrNull { it == GuideAction.Play }
+    val primary = listOf(GuideAction.Reserve, GuideAction.Watch, GuideAction.Play).firstOrNull { it in shown }
 
     fun reserve() = scope.launch {
         note = try {
@@ -1097,9 +1098,10 @@ private fun GuideDetail(
         note = when (result) {
             is CancelResult.Canceled -> {
                 // ルールが立てた予約は「録画しない」になって残る (取得し直すと denpa の状態に揃う)
-                val after = if (rule != null && reservation.state != ReservationState.SKIPPED) Reservation(ReservationState.SKIPPED, null, rule) else null
+                val ruleKept = rule != null && reservation.state != ReservationState.SKIPPED
+                val after = if (ruleKept) Reservation(ReservationState.SKIPPED, null, rule) else null
                 repo.guide.update(program.id) { it.copy(reservation = after) }
-                cancelNote(stopped = result.stopped || recording, rule = rule != null && reservation.state != ReservationState.SKIPPED)
+                cancelNote(stopped = result.stopped || recording, rule = ruleKept)
             }
             CancelResult.Missing -> {
                 repo.guide.update(program.id) { it.copy(reservation = null) }
