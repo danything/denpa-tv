@@ -54,7 +54,7 @@ import java.net.URI
  * 同じ作り方の TsExtractor (ほかの形式はそのまま)。AAC だけは、形式が途中で替わったら `Format` を出し直す (`RawTsPayloadReaderFactory`)。
  * 映像をリクエストし直すたびに Extractor も作り直されるので、最後に作ったものを見る。
  *
- * `mp4` なら、fragmented MP4 の Extractor にも同じように渡す (録画を denpa に流してもらうとき。denpa は塊の時刻を録画の時刻のまま書くので、
+ * `mp4` なら、fragmented MP4 の Extractor にも同じように渡す (変換したライブと、録画を denpa に流してもらうとき。denpa は塊の時刻を録画の時刻のまま書くので、
  * 寄せた幅から録画の時刻に戻せる。`StreamClock`)。応答の `X-Denpa-Origin` (元の TS のストリームで、録画の時刻の 0 にあたる PTS) も控える。
  *
  * **応答の `X-Denpa-Codec` (denpa が選んだ形式) も読んで `onCodec` に渡す** (`rememberPlayer` が溜め方を替える)。読むのは Extractor を作るとき、
@@ -204,7 +204,7 @@ class CaptionState(
 }
 
 /**
- * **元の TS の字幕を受け取って、出す番のものを選ぶ。** 描くのは `CaptionLayer`。
+ * **字幕のストリーム (元の TS と、変換したライブ) を受け取って、出す番のものを選ぶ。** 描くのは `CaptionLayer`。
  *
  * - 字幕のオン・オフはエンコード済みの録画の字幕と同じ設定 (端末ごと)。オフにしてある間も、選べる字幕があるかだけは訊く
  *   (ボタンを出すため。分かったら切る)
@@ -213,7 +213,7 @@ class CaptionState(
  * - `generation` が変わったら (局を替えた・リクエストし直した・シークした) リクエストし直す。録画はリクエストするときの位置 (`fromMs`) から読ませる
  * - ライブは切れたら繋ぎ直す。録画は読み切ったら終わり
  *
- * @param path 字幕のエンドポイント (denpa のルートからの相対、`?from=` は付けない)。null なら元の TS ではないので何もしない
+ * @param path 字幕のエンドポイント (denpa のルートからの相対、`?from=` は付けない)。null なら受け取らない (エンコード済みのファイルなど)
  * @param fromMs 録画で読ませる位置 (ミリ秒、頭から)。ライブは null
  * @param keepOpen 字幕をオフにしていても読み続ける (実況がオンのライブ・データ放送を受信するライブ。時計の通知 (`clock`) で放送時刻を出し、`autoStart` の通知を受けるため)
  */
@@ -321,10 +321,9 @@ fun rememberRawCaptions(
 @Composable
 fun rememberCaptionPages(
     repo: Repository,
-    player: ExoPlayer,
     path: String,
-    onUnauthorized: () -> Unit = {},
-    positionMs: () -> Long = { player.currentPosition },
+    onUnauthorized: () -> Unit,
+    positionMs: () -> Long,
 ): CaptionState {
     val state = remember { CaptionState(repo.app.denpaFont) }
     val enabled by repo.app.settings.subtitles.collectAsState(initial = true)

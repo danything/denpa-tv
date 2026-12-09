@@ -216,9 +216,9 @@ enum class ChaseEnd { Finished, Lost }
 fun chaseEnd(stillRecording: Boolean?, positionMs: Long, durationMs: Long?, pictured: Boolean): ChaseEnd = when {
     stillRecording == null || stillRecording -> ChaseEnd.Lost
     durationMs == null || !pictured -> ChaseEnd.Finished
-    positionMs >= durationMs - CHASE_END_MARGIN_MS -> ChaseEnd.Finished
+    positionMs >= durationMs - STREAM_END_MARGIN_MS -> ChaseEnd.Finished
     else -> ChaseEnd.Lost
 }
 
-/** 録り終えた録画で、尻からこれより手前で終わったら切れたとみなす (ミリ秒)。リクエストする位置は秒に丸めるので、そのずれより十分大きく */
-private const val CHASE_END_MARGIN_MS = 30_000L
+/** 流しっぱなしのストリーム (追っかけ・流してもらう録画) が、終わりからこれより手前で終わったら切れたとみなす (ミリ秒)。リクエストする位置は秒に丸めるので、そのずれより十分大きく */
+internal const val STREAM_END_MARGIN_MS = 30_000L

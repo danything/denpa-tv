@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,7 +55,7 @@ import kotlinx.coroutines.launch
  * **追っかけ再生** (録画中の録画)。denpa の `GET api/recordings/<id>/chase` で、伸びているファイルを流してもらう。
  * ブラウザの追っかけと同じく、続きの位置があればそこから (無ければ頭から)。
  *
- * - 画質はライブと同じ設定 (MPEG-2 をハードでデコードできれば元の TS、そうでなければ H.264)。操作の列で変えられる
+ * - 画質は開くたびに「自動」から (denpa が選ぶ)。操作の列で変えられ、選んだものは開いている間だけ (ブラウザの追っかけと同じ)
  * - 流しっぱなしの1本でシークできないので、**位置を変えるときはリクエストし直す** (`Chase`)。左右・シークバーで 10 秒ずつ、
  *   続けて押したぶんはまとめてリクエストする。シークバーの長さは録れた長さ (いま − 放送の始まり)
  * - 最新の近くまで来たら、ライブのようにそのまま観つづける (勝手に飛ばない)。速くして観ていたら等速に戻す。
@@ -252,7 +253,7 @@ fun ChasePlayerScreen(
     // 続けて押した左右は、止まってから1度だけリクエストし直す
     LaunchedEffect(pending) {
         val target = pending ?: return@LaunchedEffect
-        delay(700)
+        delay(STEP_SETTLE_MS)
         from = target
         attempt++
         pending = null
@@ -278,7 +279,7 @@ fun ChasePlayerScreen(
     }
     LaunchedEffect(player) {
         while (true) {
-            delay(15_000)
+            delay(SAVE_EVERY_MS)
             if (player.isPlaying) save(position())
         }
     }
@@ -311,6 +312,8 @@ fun ChasePlayerScreen(
             attempt++
         },
     )
+    // 下のリスナーは player ごとに1度作るので、流れている形式は今の値を読む (作ったときの値のままにしない)
+    val streamedNow by rememberUpdatedState(streamed)
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -327,7 +330,7 @@ fun ChasePlayerScreen(
                  * 映る前に終わった: H.264 / AV1 のエンコードを断られた (空の 200) か、番組が替わって作り直したすぐあとにまた閉じた。録り終えたのではない。
                  * denpa の docs/api.md のとおりリクエストし直し、何度か (`Reconnect.FEW`) 続いたら諦めてそう出す
                  */
-                if (!started && streamed != LiveQuality.Raw) {
+                if (!started && streamedNow != LiveQuality.Raw) {
                     if (!recovery.retry("ended 映る前に終わった (位置 ${position() / 1000} 秒)", Reconnect.Verdict.RetryFew)) refused = true
                     return
                 }
@@ -452,7 +455,7 @@ fun ChasePlayerScreen(
             bar = Bar.Actions
         } else {
             // 長く止めていたら繋がりが切れているかもしれないので、止めた位置からリクエストし直す
-            if (System.nanoTime() - pausedAt > 10_000_000_000L) {
+            if (System.nanoTime() - pausedAt > LONG_PAUSE_NS) {
                 from = position()
                 attempt++
             }

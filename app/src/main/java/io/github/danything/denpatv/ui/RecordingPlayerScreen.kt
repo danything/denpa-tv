@@ -28,6 +28,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import io.github.danything.denpatv.R
+import io.github.danything.denpatv.data.EMPTY_STREAM_MESSAGE
 import io.github.danything.denpatv.data.EewBack
 import io.github.danything.denpatv.data.AirClock
 import io.github.danything.denpatv.data.AirTime
@@ -42,6 +43,7 @@ import io.github.danything.denpatv.data.PlaybackInfo
 import io.github.danything.denpatv.data.PlaybackLookup
 import io.github.danything.denpatv.data.PlaybackPaths
 import io.github.danything.denpatv.data.Reconnect
+import io.github.danything.denpatv.data.STREAM_END_MARGIN_MS
 import io.github.danything.denpatv.data.Recording
 import io.github.danything.denpatv.data.StreamClock
 import io.github.danything.denpatv.data.Unauthorized
@@ -282,7 +284,7 @@ private fun RecordingPlayback(
             onUnauthorized = onUnauthorized,
         )
     } else {
-        rememberCaptionPages(repo, player, CaptionPaths.recordingText(recording.id), onUnauthorized) { timeline.position() }
+        rememberCaptionPages(repo, CaptionPaths.recordingText(recording.id), onUnauthorized) { timeline.position() }
     }
     /** いま映しているコマの放送時刻 (実況の頭の放送時刻から。実況の無い録画では分からない)。データ放送のページに渡す */
     val airClock = remember { arrayOfNulls<AirClock>(1) }
@@ -557,7 +559,7 @@ private fun RecordingPlayback(
 
     LaunchedEffect(player) {
         while (true) {
-            delay(15_000)
+            delay(SAVE_EVERY_MS)
             if (player.isPlaying) repo.api.saveResume(repo.base, recording.id, timeline.position() / 1000.0, length(), source)
         }
     }
@@ -672,7 +674,9 @@ private fun RecordingPlayback(
             else -> false
         }
     }
-    PlayerFrame(player, overlay ?: data.note.ifEmpty { null }, error, active = bar == null && !details && !ended && !ui.leaving && !data.keyRow, captions = captions, jikkyo = jikkyo, recovery = recovery, covered = covered, data = data, above = {
+    // 空で閉じたときの文はライブ向け (局・画質を替える) なので、録画の言い方にする
+    val shownError = if (error == EMPTY_STREAM_MESSAGE) STREAM_REFUSED else error
+    PlayerFrame(player, overlay ?: data.note.ifEmpty { null }, shownError, active = bar == null && !details && !ended && !ui.leaving && !data.keyRow, captions = captions, jikkyo = jikkyo, recovery = recovery, covered = covered, data = data, above = {
         if (ended) {
             ControlBar(
                 "最後まで観ました",
@@ -759,14 +763,14 @@ private fun saveAt(repo: Repository, recording: Recording, source: String, atMs:
     }
 }
 
-/** 流してもらっているときに、尻からこれより手前でストリームが終わったら切れたとみなす (ミリ秒。追っかけと同じ) */
-private const val STREAM_END_MARGIN_MS = 30_000L
+/** 続けて押した左右を、止まってからまとめてリクエストするまで (ミリ秒。録画と追っかけ) */
+internal const val STEP_SETTLE_MS = 700L
 
-/** 続けて押した左右を、止まってからまとめてリクエストするまで (ミリ秒。追っかけと同じ) */
-private const val STEP_SETTLE_MS = 700L
+/** 流してもらっているときに、これより長く止めていたら動かすときにリクエストし直す (ナノ秒。録画と追っかけ) */
+internal const val LONG_PAUSE_NS = 10_000_000_000L
 
-/** 流してもらっているときに、これより長く止めていたら動かすときにリクエストし直す (ナノ秒。追っかけと同じ 10 秒) */
-private const val LONG_PAUSE_NS = 10_000_000_000L
+/** 再生している間、観た位置を denpa に預ける間隔 (ミリ秒。録画と追っかけ) */
+internal const val SAVE_EVERY_MS = 15_000L
 
 /** 元の TS から流してもらうとき、denpa がリクエストした位置より手前から流しはじめる幅 (ミリ秒。denpa の docs/api.md「録画を流す」) */
 private const val TS_STREAM_LEAD_MS = 1_000L
@@ -841,7 +845,7 @@ internal fun BoxScope.PausedBar(title: String, where: String, progress: @Composa
         buildAnnotatedString {
             append("一時停止  ")
             appendBroadcast(title)
-            append("\n$where  ・決定で再生  $SEEK_HINT")
+            append("\n$where  決定で再生・$SEEK_HINT")
         },
         emptyList(),
         header = { progress() },
@@ -873,7 +877,10 @@ internal fun CoroutineScope.stepSpeed(repo: Repository, speed: Float): String {
 }
 
 /** 録画・追っかけのキーの手引き */
-internal const val SEEK_HINT = "下でシークバー・上でメニュー"
+internal const val SEEK_HINT = "下でシークバー・上で操作の列"
 
 /** 流してもらっているときに、尺のこれだけ手前より先は尻とみなす (ミリ秒)。そこをリクエストしても流すものがほとんど無い */
 private const val END_TOLERANCE_MS = 2_000L
+
+/** 流してもらう録画で、denpa が映像を送らずに閉じるのが続いた (変換できなかったなど) ときに出す文 */
+private const val STREAM_REFUSED = "denpa が映像を送らずに閉じました (変換できなかったのかもしれません)。少し待ってから開き直してください"

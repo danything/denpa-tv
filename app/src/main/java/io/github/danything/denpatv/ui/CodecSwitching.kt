@@ -49,10 +49,6 @@ class CodecSwitching internal constructor(
     /** 流そうとしている選択 (null は「自動」)。選んだものをすぐ反映する */
     val chosen: LiveQuality? get() = state.value.chosen
 
-    /** 選び直す前の選択 (切り替えを諦めたら、これに戻す) */
-    internal var before: LiveQuality? = null
-        private set
-
     /**
      * メニューで選んだ (`choice`。null は「自動」)。選択はすぐ覚え直す (`store`)。選び直すたびにリクエストし直す
      * (自動で denpa が選ぶものは、リクエストするまで分からない)
@@ -60,7 +56,6 @@ class CodecSwitching internal constructor(
     fun choose(choice: LiveQuality?) {
         val now = selection()
         if (choice == now.choice) return
-        before = now.choice
         scope.launch { store()(choice) }
         val switched = state.value.choose(choice) ?: return
         state.value = switched
@@ -111,14 +106,12 @@ fun rememberCodecSwitching(
     val flashing by rememberUpdatedState(flash)
     val scope = rememberCoroutineScope()
     val switcher = remember { CodecSwitching(state, scope, { current }, { storing }, { flashing }, { switching }, { streaming }) }
-    /** 済んだ・切り替えられなかった */
-    val tell = { text: String -> flashing(text) }
     // プレーヤーは画面に1つ (MPEG-2 との行き来でも作り直さない)。替わったときのために、プレーヤーごとに見る
     DisposableEffect(player) {
         fun pictured() {
             val (next, done) = state.value.pictured()
             state.value = next
-            done?.let { tell(labelThen(choiceLabel(it.choice, streaming), "にしました")) }
+            done?.let { flashing(labelThen(choiceLabel(it.choice, streaming), "にしました")) }
         }
         val listener = object : Player.Listener {
             override fun onRenderedFirstFrame() = pictured()
@@ -134,10 +127,10 @@ fun rememberCodecSwitching(
         val (next, failed) = state.value.failed()
         failed ?: return
         state.value = next
-        tell(labelThen(failed.label, "に切り替えられません: $reason"))
+        flashing(labelThen(failed.label, "に切り替えられません: $reason"))
         switching(next.shown)
-        // 元の画質でリクエストし直す (選択も選び直す前に戻す)
-        storing(switcher.before)
+        // 映っていた画質でリクエストし直し、選択もそれに戻す (切り替え中に選び直していても、映っていないものには戻さない)
+        storing(next.shown)
     }
     LaunchedEffect(failure) {
         val reason = failure ?: return@LaunchedEffect
@@ -156,7 +149,7 @@ fun rememberCodecSwitching(
 private const val SWITCH_GIVE_UP_MS = 15_000L
 
 /**
- * 操作の列の「画質」のボタン。**ブラウザのコーデックのメニューと同じ並び** (自動 → AV1 → H.264 → MPEG-2。テレビで流せないものとメニューから外したものは無い)。
+ * 操作の列の「画質」のボタン。**ブラウザのコーデックのメニューと同じ並び** (自動 → エンコードするもの 1 つ (AV1・H.265・H.264 のどれか) → MPEG-2。`LiveQuality.menu`)。
  * 自動のボタンには、いま決まっている画質を添える (「自動 (MPEG-2)」)。選んでいるものを塗る。押したらすぐ入れる (映るまではタイトルが「… に切り替え中」)
  */
 fun CodecSwitching.controls(selection: LiveSelection): List<Control> {
