@@ -82,7 +82,8 @@ internal fun MediaSessionFor(
                             .putString(MediaMetadata.METADATA_KEY_TITLE, names.first)
                             .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, names.first)
                             .apply { names.second?.let { putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, it) } }
-                            .putLong(MediaMetadata.METADATA_KEY_DURATION, length)
+                            // 尺が分からなければ入れない (0 を入れると長さ 0 と読まれる)
+                            .apply { if (length > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, length) }
                             .build(),
                     )
                 }
