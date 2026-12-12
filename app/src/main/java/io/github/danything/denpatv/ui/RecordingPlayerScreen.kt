@@ -101,7 +101,7 @@ fun RecordingPlayerScreen(
     onLeave: () -> Unit,
     onUnauthorized: () -> Unit,
     /** リンクで位置を指定して開いた (`resumeMs` はリンクの位置。観はじめの通知で「続きから」と言わない) */
-    linked: Boolean = false,
+    linked: Boolean,
 ) {
     var lookup by remember { mutableStateOf<PlaybackLookup?>(null) }
     /** denpa に伝える、再生できる形式。端末の側で再生できなかったものは外す (この画面を開いている間だけ) */
