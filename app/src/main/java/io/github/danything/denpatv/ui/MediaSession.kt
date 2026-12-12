@@ -24,7 +24,7 @@ import io.github.danything.denpatv.data.MediaControl
 import kotlinx.coroutines.delay
 
 /**
- * 外から来た操作 (MediaSession の Callback。主の糸で呼ぶ)。**録画・追っかけの画面が、リモコンのキーと同じ関数につなぐ**
+ * 外から来た操作 (MediaSession の Callback。メインスレッドで呼ぶ)。**録画・追っかけの画面が、リモコンのキーと同じ関数につなぐ**
  * (元の TS から流しているときのリクエストし直し、戻して観に行った CM を飛ばし返さない決まりなどをそのまま通すため。ExoPlayer を直に動かさない)
  */
 internal class SessionControls(
@@ -102,7 +102,11 @@ internal fun MediaSessionFor(
             object : MediaSession.Callback() {
                 override fun onPlay() = current.play()
                 override fun onPause() = current.pause()
-                override fun onSeekTo(pos: Long) = current.seekTo(pos)
+                // 動かなかったとき (追っかけの 1 秒未満など) も、外の表示を今の位置に戻すため送り直す
+                override fun onSeekTo(pos: Long) {
+                    current.seekTo(pos)
+                    publisher.publish()
+                }
                 override fun onRewind() = current.step(-1)
                 override fun onFastForward() = current.step(1)
                 override fun onSkipToNext() { current.next?.invoke() }
