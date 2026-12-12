@@ -174,6 +174,19 @@ EncryptedSharedPreferences (`androidx.security:security-crypto`) は 1.1.0-beta0
 そのまま渡すと、ログインが要る denpa (アクセストークンが要る) ではホームが読めず、家の LAN でもホームのアプリが素の HTTP を読むとは限らない。
 ホームが読めるよう exported にしてあり、ほかのアプリからも「続きを視聴」に出ている録画のポスターは読める (出すのはそれだけ)。
 
+### 再生中の表示と外からの操作: 入れない (OS の `android.media.session.MediaSession`)
+
+2026-12-12 に決めた。録画の再生と追っかけ再生の間、番組名・長さ・位置を外 (Google Home・音声) に見せ、外からの再生・一時停止・シーク・チャプター送りを受ける (denpa-tv#171、[controls.md](controls.md#外からの操作))。
+
+| 候補 | 見たところ |
+| --- | --- |
+| `androidx.media3:media3-session` (`MediaSession` に ExoPlayer を渡す) | 渡した ExoPlayer を外からの操作で直に動かす。録画の位置はプレーヤーの位置と違う (流してもらうときは `from` + プレーヤーの位置) し、シークはリクエストし直しになる。合わせるには `ForwardingPlayer` で位置とシークを差し替えることになり、依存も1つ増える |
+| **OS の `android.media.session.MediaSession` を直に** | API 21 から OS にある。状態 (`PlaybackState`) と番組名・長さ (`MediaMetadata`) を自分で送り、操作は Callback で受ける。**依存が増えない** |
+
+→ **OS の API を直に**。外からの操作は、リモコンのキーと同じ関数 (左右の 10 秒・決定・チャプター送り) へつなぐ。元の TS から流しているときのリクエストし直しと、
+戻して観に行った CM を飛ばし返さない決まりをそのまま通すため。状態とできる操作の決め方は素の関数にして単体テストで確かめた (`data/MediaControl.kt`、`MediaControlTest`)。
+Cast と Google Play 開発者サービスは入れない。
+
 ### データ放送: 入れない (OS の WebView で denpa のページを開く)
 
 2026-11-22 に決めた。データ放送 (BML) は、ブラウザの denpa と同じエンジンを動かす denpa のページ (`/embed/data`) を、

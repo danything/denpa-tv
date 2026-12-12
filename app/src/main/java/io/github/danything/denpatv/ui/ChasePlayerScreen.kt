@@ -446,6 +446,16 @@ fun ChasePlayerScreen(
         at = target
         if (bar == null && playing) flash("${position(target)} / ${position(recorded())}")
     }
+    /** `target` へ動く (外からのシーク)。左右と同じく録れたところに収め、すぐリクエストし直す。ほとんど動かないならリクエストしない */
+    fun seekTo(target: Long) {
+        val to = Chase.clamp(target, recorded())
+        if (kotlin.math.abs(to - position()) < 1_000) return
+        pending = null
+        from = to
+        attempt++
+        at = to
+        if (bar == null && playing) flash("${position(to)} / ${position(recorded())}")
+    }
     fun toEdge() {
         pending = null
         from = Chase.clamp(recorded(), recorded())
@@ -481,6 +491,23 @@ fun ChasePlayerScreen(
         bar = which
     }
     val seekFocus = remember { FocusRequester() }
+    // 外 (Google Home・音声など) からの操作も、リモコンと同じ関数で受ける。追っかけにはチャプターが無いので、前へ・次へは出さない
+    MediaSessionFor(
+        player,
+        recording.title,
+        recording.serviceName,
+        position = { position() },
+        duration = { recorded() },
+        ended = ended,
+        failed = error != null || refused,
+        key = from to attempt,
+        controls = SessionControls(
+            play = { if (!ended && !player.playWhenReady) togglePause() },
+            pause = { if (!ended && player.playWhenReady) togglePause() },
+            seekTo = { to -> if (!ended) seekTo(to) },
+            step = { direction -> if (!ended) step(direction) },
+        ),
+    )
 
     // 操作バー (終わり・止めている間・操作の列) を出している間は、通知を操作バーのタイトルに添える (録画の再生と同じ)
     val covered = ended || bar != null || !playing
