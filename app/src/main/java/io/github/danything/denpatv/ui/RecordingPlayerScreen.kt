@@ -617,22 +617,27 @@ private fun RecordingPlayback(
         bar = if (playing) null else Bar.Actions
     }
     /**
-     * 10 秒ずつ戻す・送る (左右とシークバー)。戻して CM を観に行ったなら、そこは飛ばさない。
-     * 流してもらっているときは、続けて押したぶんをまとめてリクエストする (`pending`)
+     * `target` へ動く (左右と、外からのシーク)。0 から尺までに収める。戻した先が CM の中なら、そこは飛ばさない。
+     * 流してもらっているときは、`gather` なら続けて押したぶんをまとめてリクエストし、でなければすぐリクエストし直す
      */
-    fun step(direction: Int): Long {
+    fun moveTo(target: Long, gather: Boolean): Long {
         val total = timeline.durationMs()
-        val ahead = timeline.position() + direction * SEEK_STEP_MS
-        val to = if (total > 0) ahead.coerceIn(0, total) else ahead.coerceAtLeast(0)
-        if (direction < 0) cmRunAt(chapters, to)?.let { skipped += it.startMs }
+        val to = if (total > 0) target.coerceIn(0, total) else target.coerceAtLeast(0)
+        if (to < timeline.position()) cmRunAt(chapters, to)?.let { skipped += it.startMs }
         when {
             stream == null -> player.seekTo(to)
             timeline.reachesEnd(to) -> finish()
-            else -> timeline.pending = to
+            gather -> timeline.pending = to
+            else -> timeline.seekTo(to)
         }
         at = to
         return to
     }
+    /**
+     * 10 秒ずつ戻す・送る (左右とシークバー)。戻して CM を観に行ったなら、そこは飛ばさない。
+     * 流してもらっているときは、続けて押したぶんをまとめてリクエストする (`pending`)
+     */
+    fun step(direction: Int): Long = moveTo(timeline.position() + direction * SEEK_STEP_MS, gather = true)
     fun jump(to: ChapterMark) {
         if (to.isCm) cmRunAt(chapters, to.startMs)?.let { skipped += it.startMs }
         go(to.startMs)
@@ -658,6 +663,25 @@ private fun RecordingPlayback(
     }
     val deleteControl = Control(deleteLabel(delete.armed), icon = R.drawable.ic_delete) { if (delete.press()) deleteNow() }
     val seekFocus = remember { FocusRequester() }
+    // 外 (Google Home・音声など) からの操作も、リモコンと同じ関数で受ける。最後まで観たあとは受け付けない
+    MediaSessionFor(
+        player,
+        recording.title,
+        recording.serviceName,
+        position = { timeline.position() },
+        duration = { timeline.durationMs() },
+        ended = ended,
+        failed = error != null,
+        key = Pair(moves, timeline.baseMs),
+        controls = SessionControls(
+            play = { if (!ended && !player.playWhenReady) togglePause() },
+            pause = { if (!ended && player.playWhenReady) togglePause() },
+            seekTo = { to -> if (!ended) moveTo(to, gather = false).let { if (playing) flash(position(it)) } },
+            step = { direction -> if (!ended) step(direction).let { if (playing) flash(position(it)) } },
+            next = { if (!ended) nextChapterNow() }.takeIf { chapters.isNotEmpty() },
+            previous = { if (!ended) previousChapterNow() }.takeIf { chapters.isNotEmpty() },
+        ),
+    )
 
     // 操作バー (終わり・止めている間・操作の列) を出している間は、通知を操作バーのタイトルに添える (`covered`)
     val covered = ended || bar != null || !playing || data.keyRow
