@@ -95,7 +95,14 @@ import kotlinx.coroutines.launch
  * データ放送は、denpa が取り出してある録画だけ (`playback` の `data`)。d と操作の列の「データ放送」で開き、決定の長押しで色のボタンの列 (青・赤・緑・黄・閉じる。`DataKeyRow`) を出す (`rememberDataBroadcast`)
  */
 @Composable
-fun RecordingPlayerScreen(repo: Repository, recording: Recording, onLeave: () -> Unit, onUnauthorized: () -> Unit) {
+fun RecordingPlayerScreen(
+    repo: Repository,
+    recording: Recording,
+    onLeave: () -> Unit,
+    onUnauthorized: () -> Unit,
+    /** リンクで位置を指定して開いた (`resumeMs` はリンクの位置。観はじめの通知で「続きから」と言わない) */
+    linked: Boolean,
+) {
     var lookup by remember { mutableStateOf<PlaybackLookup?>(null) }
     /** denpa に伝える、再生できる形式。端末の側で再生できなかったものは外す (この画面を開いている間だけ) */
     var playable by remember { mutableStateOf(Playable.of(repo.app.decoders)) }
@@ -124,7 +131,7 @@ fun RecordingPlayerScreen(repo: Repository, recording: Recording, onLeave: () ->
             if (choice == null) {
                 Centered(NO_PLAYABLE_MESSAGE)
             } else {
-                RecordingPlayback(repo, recording.copy(resumeMs = resumeMs), found.info, choice, onLeave, onUnauthorized) { failed, atMs ->
+                RecordingPlayback(repo, recording.copy(resumeMs = resumeMs), found.info, choice, linked, onLeave, onUnauthorized) { failed, atMs ->
                     resumeMs = atMs
                     playable = playable.without(failed)
                 }
@@ -217,6 +224,7 @@ private fun RecordingPlayback(
     recording: Recording,
     info: PlaybackInfo,
     choice: PlayChoice,
+    linked: Boolean,
     onLeave: () -> Unit,
     onUnauthorized: () -> Unit,
     /** 端末の側で再生できなかった (デコーダを作れない・最初のフレームが来ない)。その形式と、いまの位置 (録画の時刻) を渡す。呼ぶ側は形式を外して聞き直す */
@@ -392,7 +400,13 @@ private fun RecordingPlayback(
         flash(
             buildAnnotatedString {
                 appendBroadcast(recording.title)
-                append(if (resume > 0) "\n続きから (${position(resume)})$pace" else pace)
+                append(
+                    when {
+                        linked -> "\n${position(resume)} から$pace"
+                        resume > 0 -> "\n続きから (${position(resume)})$pace"
+                        else -> pace
+                    },
+                )
                 append("\n$SEEK_HINT")
             },
         )

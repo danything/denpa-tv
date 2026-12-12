@@ -46,6 +46,7 @@ import io.github.danything.denpatv.data.EewTone
 import io.github.danything.denpatv.data.Unauthorized
 import io.github.danything.denpatv.data.Service
 import io.github.danything.denpatv.data.findService
+import io.github.danything.denpatv.data.linkStartFits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterIsInstance
@@ -59,8 +60,11 @@ import kotlinx.serialization.Serializable
  */
 @Serializable data class Main(val link: Long = 0) : NavKey
 @Serializable data class Live(val link: Long = 0) : NavKey
-/** 録画を観る。`fromStart` なら続きではなく頭から (詳細の「最初から」)。`startMs` があればそこから (緊急地震速報の「元に戻す」) */
-@Serializable data class Watch(val recordingId: Long, val fromStart: Boolean = false, val startMs: Long? = null) : NavKey
+/**
+ * 録画を観る。`fromStart` なら続きではなく頭から (詳細の「最初から」)。`startMs` があればそこから (緊急地震速報の「元に戻す」と、リンクの `?t=`)。
+ * `link` はリンクで開くたびに変える。同じ録画を観ている途中に来ても画面を作り直し、その位置から開く
+ */
+@Serializable data class Watch(val recordingId: Long, val fromStart: Boolean = false, val startMs: Long? = null, val link: Long = 0) : NavKey
 /** 設定の「ライセンス」と、その全文 (`index` は licenses.json の components の何番目か) */
 @Serializable data object LicenseList : NavKey
 @Serializable data class LicenseText(val index: Int) : NavKey
@@ -148,13 +152,15 @@ private fun Navigation(app: DenpaApp, base: java.net.URI, token: String?, link: 
                     )
                 }
                 val recording = opened.value
+                /** リンクで位置を指定して開いた (観はじめの通知で「続きから」と言わない) */
+                val linked = key.link != 0L && key.startMs != null
                 when {
                     recording == null -> Centered("録画が見つかりません")
-                    recording.chasing -> ChasePlayerScreen(repo, recording, leave, unauthorized) { encoded ->
+                    recording.chasing -> ChasePlayerScreen(repo, recording, leave, unauthorized, linked) { encoded ->
                         notice(context, "エンコードが終わったので、ファイルで再生します")
                         opened.value = encoded
                     }
-                    else -> RecordingPlayerScreen(repo, recording, leave, unauthorized)
+                    else -> RecordingPlayerScreen(repo, recording, leave, unauthorized, linked)
                 }
             }
         },
@@ -207,6 +213,7 @@ private fun EewHandling(repo: Repository, backStack: NavBackStack<NavKey>) {
 
 /**
  * リンクの行き先を開く。**いまの再生の画面は置き換え、積み増さない。** 戻るで行く先は、ライブならメニュー、録画なら録画の一覧。
+ * 観ている録画と同じ録画のリンクでも画面を作り直す (`Watch.link`) ので、`?t=` を付ければその位置へ飛ぶのと同じになる。
  * 番組表はメニューの画面の番組表 (`Repository.guideReturn` に局を置く)。
  * 局・録画が見つからなければ、ライブ・一覧をふつうに開いて1行知らせる
  */
@@ -240,8 +247,13 @@ private suspend fun open(
             is DeepLink.Watch -> {
                 val id = link.id.toLongOrNull()
                 val fetched = if (id != null && repo.recordings.none { it.id == id }) refreshQuietly { repo.refreshRecordings() } else true
-                if (id != null && repo.recordings.any { it.id == id }) backStack.replaceAll(Main(stamp), Watch(id))
-                else {
+                val recording = id?.let { repo.recordings.firstOrNull { it.id == id } }
+                if (recording != null) {
+                    // 位置が録画の長さ (録画中は録れた長さ) を超えていたら、いつもどおり続きから開く
+                    val start = link.startMs?.takeIf { linkStartFits(recording, it, System.currentTimeMillis()) }
+                    if (link.startMs != null && start == null) notice("${position(link.startMs)} は録画の長さを超えているため、続きから開きます")
+                    backStack.replaceAll(Main(stamp), Watch(recording.id, startMs = start, link = stamp))
+                } else {
                     notice(if (fetched) "録画 ${link.id.take(NOTICE_MAX)} が見つかりませんでした" else "録画の一覧を取得できませんでした")
                     backStack.replaceAll(Main(stamp))
                 }
