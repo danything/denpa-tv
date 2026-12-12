@@ -3,8 +3,12 @@ package io.github.danything.denpatv
 import io.github.danything.denpatv.data.DeepLink
 import io.github.danything.denpatv.data.NowProgram
 import io.github.danything.denpatv.data.Service
+import io.github.danything.denpatv.data.Recording
 import io.github.danything.denpatv.data.findService
+import io.github.danything.denpatv.data.linkStartFits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -33,6 +37,39 @@ class DeepLinkTest {
         assertEquals(DeepLink.Live("100%"), DeepLink.parse("denpa://live/100%"))
         assertEquals(DeepLink.Live("9"), DeepLink.parse("DENPA://LIVE/9?from=ha#x"))
         assertEquals(DeepLink.Recordings, DeepLink.parse(" denpa://recordings/ "))
+    }
+
+    @Test
+    fun 録画の位置() {
+        assertEquals(DeepLink.Watch("12", 1_800_000), DeepLink.parse("denpa://recording/12?t=1800"))
+        assertEquals(DeepLink.Watch("12", 0), DeepLink.parse("denpa://recording/12?t=0"))
+        // ほかの問い合わせと並んでいてもよい。断片は使わない
+        assertEquals(DeepLink.Watch("12", 90_000), DeepLink.parse("denpa://recording/12/?from=ha&t=90#x"))
+        // 読めない t は無いものとして、続きから
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?t="))
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?t=-5"))
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?t=1.5"))
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?t=30m"))
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?t=99999999999999999999"))
+        assertEquals(DeepLink.Watch("12"), DeepLink.parse("denpa://recording/12?time=60"))
+        // 録画のほかは t を見ない
+        assertEquals(DeepLink.Live("9"), DeepLink.parse("denpa://live/9?t=60"))
+        assertEquals(DeepLink.Recordings, DeepLink.parse("denpa://recording?t=60"))
+    }
+
+    @Test
+    fun 位置が長さに収まるか() {
+        val done = Recording(id = 1, title = "録画", startAt = 0, durationMs = 3_600_000)
+        assertTrue(linkStartFits(done, 0, now = 0))
+        assertTrue(linkStartFits(done, 3_599_000, now = 0))
+        assertFalse(linkStartFits(done, 3_600_000, now = 0))
+        // 長さが無ければ予定の長さ、それも無ければ開ける
+        assertFalse(linkStartFits(done.copy(durationMs = null, endAt = 1_800_000), 1_800_000, now = 0))
+        assertTrue(linkStartFits(done.copy(durationMs = null), 99_999_000, now = 0))
+        // 録画中は録れた長さ (いま − 始まり)
+        val chasing = Recording(id = 2, title = "録画中", startAt = 1_000_000, endAt = 4_600_000, recording = true, chase = "api/recordings/2/chase")
+        assertTrue(linkStartFits(chasing, 500_000, now = 1_600_000))
+        assertFalse(linkStartFits(chasing, 700_000, now = 1_600_000))
     }
 
     @Test

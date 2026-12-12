@@ -81,6 +81,8 @@ fun ChasePlayerScreen(
     recording: Recording,
     onLeave: () -> Unit,
     onUnauthorized: () -> Unit,
+    /** リンクで位置を指定して開いた (`resumeMs` はリンクの位置。観はじめの通知で「続きから」と言わない) */
+    linked: Boolean,
     /** エンコードが終わった。読み直した録画 (続きの位置はいまの位置) をファイルの再生で開く */
     onEncoded: (Recording) -> Unit,
 ) {
@@ -233,7 +235,13 @@ fun ChasePlayerScreen(
             buildAnnotatedString {
                 append("録画中  ")
                 appendBroadcast(recording.title)
-                append("\n" + (if (resume > 0) "続きから (${position(from)})  " else "") + SEEK_HINT)
+                append(
+                    "\n" + when {
+                        linked -> "${position(from)} から  "
+                        resume > 0 -> "続きから (${position(from)})  "
+                        else -> ""
+                    } + SEEK_HINT,
+                )
             },
         )
     }
