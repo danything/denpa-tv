@@ -143,7 +143,7 @@ val Recording.watched: Float?
     }
 
 /**
- * まだ観ていない (番組名の頭の点。ブラウザの denpa と同じ: 観終えた時刻も続きの位置も無い。途中まで観たものは観た割合のバーで分かる)
+ * まだ観ていない (番組名の先頭の点。ブラウザの denpa と同じ: 観終えた時刻も続きの位置も無い。途中まで観たものは観た割合のバーで分かる)
  */
 val Recording.unwatched: Boolean get() = watchedAt == JsonNull && resumeMs == null
 

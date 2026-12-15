@@ -23,8 +23,8 @@ class RecordingList(private val fetch: suspend () -> List<Recording>) {
     }
 
     /**
-     * 消す。消す前の一覧を返す (画面が、その並び (`RecordingGroups`) で隣を決める。番組ごとにまとめた並びは画面の開き方で変わるので、
-     * ここでは隣を決めない)
+     * 消す。消す前の一覧を返す。隣は、画面がその並び (`RecordingGroups`) で決める。
+     * 番組ごとにまとめた並びは画面の開き方で変わるので、ここでは隣を決めない
      */
     fun remove(id: Long): List<Recording> {
         val before = items

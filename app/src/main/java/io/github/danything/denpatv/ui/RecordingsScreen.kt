@@ -90,7 +90,7 @@ import kotlinx.coroutines.withContext
  * 2 本以上ある番組は 1 枚のカードで、決定で開くと中の回が放送順に並び、戻るキーで番組ごとの一覧へ戻る (その番組のカードにフォーカス)。
  * 開いた直後は、いちばん古い未視聴の回 (無ければ最新の回) にフォーカスする。
  *
- * 一覧を開くと一番下のカードにフォーカスする。長押しで詳細 (説明・再生・削除。まとめたカードの長押しは何もしない)。
+ * 一覧を開くと一番下のカードにフォーカスする。長押しで詳細 (説明・再生・削除)。まとめたカードの長押しは何もしない。
  * 観て戻ってきたら、開いた録画にフォーカスし直す (閉じた番組の回なら、その番組のカード)
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -156,14 +156,17 @@ fun RecordingsScreen(
 
     /**
      * 並びが `before` から変わった (読み直した・消した)。開いている番組が 1 本以下になったら閉じ、`had` にフォーカスしていたなら、
-     * 残っていればその録画、消えていれば `before` での隣のカードにフォーカスし直す (カードが替わったときだけ)
+     * 残っていればその録画、消えていれば `before` での隣のカードにフォーカスし直す。
+     * フォーカスし直すのは、カードが替わったとき (録り終えて番組にまとまった・1 本の番組が 2 本になったなど) と、番組を閉じたときだけ
      */
     suspend fun settle(before: RecordingGroups, had: Long?) {
         closeIfGone()
         val after = groups
         val next = had?.let { before.next(it, after) } ?: return
         if (next != had) lastFocused = next
-        if (after.cardOf(next)?.key != before.cardOf(had)?.key) focus(next)
+        // まとめたカードの最新の回が消えても、上の段がそのカードを出し続けるように
+        if (focusedCard == had) focusedCard = next
+        if (after.cardOf(next)?.key != before.cardOf(had)?.key || before.open != after.open) focus(next)
     }
 
     suspend fun guarded(block: suspend () -> Unit) {
@@ -195,7 +198,12 @@ fun RecordingsScreen(
         // (観た位置・未視聴の点が変わった、録り終えた・エンコードが終わったかもしれない)。フォーカスし直す先は id で探すので、並びが変わっても戻れる
         if (repo.recordings.isEmpty() || retry > 0 || repo.recordingsStale) {
             repo.recordingsStale = false
+            val before = groups
+            // カードにフォーカスし直す画面なら、戻った先の録画にフォーカスがあるものと見なす (ライブから戻ったときは左のメニューのまま)
+            val had = focusedCard ?: lastFocused?.takeIf { takeFocus }
             guarded { repo.refreshRecordings() }
+            // 録り終えて番組にまとまった・1 本の番組が 2 本になったら、カードのキーが替わるので、その録画が入っているカードへ
+            settle(before, had)
         }
     }
     // denpa の通知 (録画が増えた・エンコードが終わった・消えた、繋ぎ直した) で読み直す。続けて来たらまとめて1回 (1 秒待つ)。
@@ -231,7 +239,9 @@ fun RecordingsScreen(
         }
     }
     LaunchedEffect(loaded) {
-        // 再生の画面で消して戻ってきたら、消す前の並びでその隣にフォーカスする
+        // 「続きを視聴」(テレビのホーム) から観て戻ってきたら、観た録画に (画面を作り直したので、前にフォーカスしていた録画は残っていない)
+        repo.watchedOnReturn?.let { lastFocused = it; repo.watchedOnReturn = null }
+        // 再生の画面で消して戻ってきたら、消す前の並びでその隣にフォーカスする (「続きを視聴」から観て消したときも)
         repo.focusOnReturn?.let { removed ->
             repo.focusOnReturn = null
             RecordingGroups(removed.before, openGroup).next(removed.id, groups)?.let { lastFocused = it }
@@ -307,7 +317,7 @@ fun RecordingsScreen(
                                         if (it.isFocused) {
                                             lastFocused = recording.id
                                             focusedCard = recording.id
-                                        } else if (focusedCard == recording.id) {
+                                        } else if (focusedCard in card.ids) {
                                             focusedCard = null
                                         }
                                     },
@@ -321,7 +331,7 @@ fun RecordingsScreen(
                 }
                 // 送っている途中に上の端で切れるカードを、地の色へ溶かす
                 Box(Modifier.fillMaxWidth().height(GRID_FADE_HEIGHT).background(GRID_FADE))
-                // 下の端で切れる次の段 (ポスターと番組名の頭) も溶かす。一覧の終わりの余白 (`GRID_BOTTOM`) より短く、最後の段には掛けない
+                // 下の端で切れる次の段 (ポスターと番組名の先頭) も溶かす。一覧の終わりの余白 (`GRID_BOTTOM`) より短く、最後の段には掛けない
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GRID_BOTTOM_FADE_HEIGHT).background(GRID_BOTTOM_FADE))
             }
         }
@@ -513,7 +523,7 @@ private fun Hero(repo: Repository, card: GroupCard, description: String, offline
     }
 }
 
-/** 上の段の手引き。カードの番組名の頭の水色の点 (`EpisodeTitle` の `unwatched`) が何かも一言 */
+/** 上の段の手引き。カードの番組名の先頭の水色の点 (`EpisodeTitle` の `unwatched`) が何かも一言 */
 private val HERO_HINT = buildAnnotatedString {
     append("長押しで詳細 (説明・削除)   ")
     withStyle(SpanStyle(color = Palette.AccentBright)) { append("●") }
@@ -585,8 +595,8 @@ private fun Badge(label: String, background: Color, color: Color) {
  * **フォーカスしていないカードもタイトルで見分けられるように**する。タイトルを画像の下に置くと1段が高くなり、下の段は画像だけ見えてタイトルが切れる
  * (いちばん見たいものが見えない) ので、画像に重ねる。収まらないタイトルは話数を残して途中を切る (`EpisodeTitle`)。
  *
- * 画像の上に、録っている最中なら「● 録画中」、エンコード中なら進み、下の縁に観た割合のバー。まだ観ていないものは番組名の頭に点 (`unwatched`)。
- * まとめたカード (`SeriesCard`) は最新の回の画像に番組名を重ね、下に「N 本・未視聴 M 本」と最新の回の日時。未視聴の回があれば番組名の頭に点。
+ * 画像の上に、録っている最中なら「● 録画中」、エンコード中なら進み、下の縁に観た割合のバー。まだ観ていないものは番組名の先頭に点 (`unwatched`)。
+ * まとめたカード (`SeriesCard`) は最新の回の画像に番組名を重ね、下に「N 本・未視聴 M 本」と最新の回の日時。未視聴の回があれば番組名の先頭に点。
  * フォーカスすると膨らみ、azure の縁と光 (`Focus`)
  */
 @Composable

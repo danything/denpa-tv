@@ -100,6 +100,9 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
     /** 再生の画面で消した録画。録画の一覧に戻ったら、消す前の並びでその隣にフォーカスする */
     var focusOnReturn: Removed? = null
 
+    /** 「続きを視聴」(テレビのホーム) のリンクから観た録画。録画の一覧に戻ったら、この録画が入っているカードにフォーカスする */
+    var watchedOnReturn: Long? = null
+
     /** 消した録画を手元の一覧から抜く。消した録画と消す前の一覧を返す (隣は一覧の画面が決める) */
     fun forgetRecording(id: Long): Removed {
         app.scope.launch { app.watchNext.remove(id) }

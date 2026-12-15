@@ -105,6 +105,57 @@ class RecordingGroupsTest {
         assertEquals(2L, groups.next(1, RecordingGroups(old.filterNot { it.id == 1L }, null)))
     }
 
+    /** 開いている番組と同じ番組の録画中の回は、開いた中には出ない (番組ごとの一覧の先頭にある) */
+    @Test
+    fun 開いた番組の録画中の回は中に出ない() {
+        val recordings = newestFirst(rec(9, "A", recording = true)) + sample
+        val groups = RecordingGroups(recordings, "A")
+        assertEquals(listOf(1L, 3L, 5L), groups.cards.map { it.key })
+        assertNull(groups.cardOf(9))
+        assertEquals(9L, groups.closed().cardOf(9)?.key)
+    }
+
+    /** 別の番組を開いているときに消した回は、番組ごとの一覧で隣を探す (見つかった隣は開いた中に無いので、画面は番組を閉じてからフォーカスする) */
+    @Test
+    fun 別の番組を開いているときに消した回の隣() {
+        val before = RecordingGroups(sample, "A")
+        val after = RecordingGroups(sample.filterNot { it.id == 4L }, "A")
+        assertEquals("A", after.open)
+        val next = before.next(4, after)
+        assertEquals(2L, next)
+        assertNull(after.cardOf(next!!))
+        assertEquals(2L, after.closed().cardOf(next)?.key)
+    }
+
+    @Test
+    fun まとめたカードがふつうのカードより下() {
+        val groups = RecordingGroups(newestFirst(rec(1, "A"), rec(2, "A"), rec(3)), null)
+        assertEquals(listOf(3L, "series:A"), groups.cards.map { it.key })
+        assertEquals(1, groups.indexOf(1))
+    }
+
+    /** 1 本の番組が 2 本になると、カードのキーが替わる (画面はその録画が入っているカードへフォーカスし直す) */
+    @Test
+    fun 一本の番組が二本になるとカードが替わる() {
+        val before = RecordingGroups(newestFirst(rec(1, "A"), rec(3)), null)
+        val after = RecordingGroups(newestFirst(rec(1, "A"), rec(2, "A"), rec(3)), null)
+        assertEquals(1L, before.cardOf(1)?.key)
+        assertEquals(1L, before.next(1, after))
+        assertEquals("series:A", after.cardOf(1)?.key)
+    }
+
+    /** まとめたカードの最新の回 (フォーカスしたときに覚える録画) が消えても、残った回で同じカードを引ける */
+    @Test
+    fun まとめたカードの最新の回が消えても同じカード() {
+        val before = RecordingGroups(sample, null)
+        val after = RecordingGroups(sample.filterNot { it.id == 5L }, null)
+        val next = before.next(5, after)!!
+        assertEquals(before.cardOf(5)?.key, after.cardOf(next)?.key)
+        // 新しい回がまとまって最新の回が替わっても、前に覚えた回で同じカードを引ける
+        val newer = RecordingGroups(newestFirst(rec(7, "A")) + sample, null)
+        assertEquals(7L, newer.cardOf(5)?.recording?.id)
+    }
+
     @Test
     fun 閉じた番組の回はその番組のカード() {
         val groups = RecordingGroups(sample, null)
