@@ -37,6 +37,8 @@ internal object Showcase {
         val description: String = "",
         /** 放送の詳細 (見出し → 本文)。詳細に出る */
         val extended: List<Pair<String, String>> = emptyList(),
+        /** 番組 (シリーズ) の名前。同じ名前の回が 2 本以上あると、一覧で 1 枚のカードにまとまる (`groupKey`・`groupName`) */
+        val group: String? = null,
     )
 
     /** エンコード中 (通知で進みを送る) の録画と、その進み */
@@ -73,7 +75,10 @@ internal object Showcase {
                 "おしらせ" to "次回は1週お休みし、10月20日に放送します。",
             ),
         ),
-        Item(106, "星降る街の図書館 #5", "ＢＳ１１イレブン", 2, 22, 0, resume = 1f),
+        // 毎週の番組。一覧では「3 本・未視聴 1 本」の 1 枚にまとまる
+        Item(106, "星降る街の図書館 #5", "ＢＳ１１イレブン", 2, 22, 0, resume = 1f, group = "星降る街の図書館"),
+        Item(117, "星降る街の図書館 #4", "ＢＳ１１イレブン", 9, 22, 0, group = "星降る街の図書館"),
+        Item(118, "星降る街の図書館 #3", "ＢＳ１１イレブン", 16, 22, 0, watched = true, group = "星降る街の図書館"),
         Item(107, "サイエンス最前線「深海の生きもの」", "ＮＨＫ総合１・東京", 2, 20, 0, minutes = 50, resume = 0.3f),
         Item(108, "鉄道の旅 ~ローカル線をゆく~ 山あいの小さな駅", "ＢＳ日テレ", 2, 19, 0, minutes = 55),
         Item(109, LONG_TITLE, "ＴＯＫＹＯ　ＭＸ１", 3, 23, 30, description = "神殺しの武人が転生したのは、病弱で余命わずかな貴族の令嬢だった。"),
@@ -104,6 +109,7 @@ internal object Showcase {
         """{"id":${item.id},"title":${q(item.title)},"serviceName":${q(item.service)},"startAt":$from,"durationMs":${to - from},
         "endAt":$to,"poster":"api/recordings/${item.id}/poster","files":$files,"recording":${item.recording},
         ${if (item.recording) "\"chase\":\"api/recordings/${item.id}/chase\"," else ""}
+        ${item.group?.let { "\"groupKey\":${q(it)},\"groupName\":${q(it)}," }.orEmpty()}
         "resumeMs":${item.resume?.let { (it * length).toLong() }},"watchedAt":${if (item.watched) start + length else "null"}}"""
     }
 
