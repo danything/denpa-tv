@@ -252,6 +252,8 @@ private suspend fun open(
                     // 位置が録画の長さ (録画中は録れた長さ) を超えていたら、いつもどおり続きから開く
                     val start = link.startMs?.takeIf { linkStartFits(recording, it, System.currentTimeMillis()) }
                     if (link.startMs != null && start == null) notice("${position(link.startMs)} は録画の長さを超えているため、続きから開きます")
+                    // 一覧は作り直すので、戻ったときのフォーカスの先を預けておく
+                    repo.watchedOnReturn = recording.id
                     backStack.replaceAll(Main(stamp), Watch(recording.id, startMs = start, link = stamp))
                 } else {
                     notice(if (fetched) "録画 ${link.id.take(NOTICE_MAX)} が見つかりませんでした" else "録画の一覧を取得できませんでした")

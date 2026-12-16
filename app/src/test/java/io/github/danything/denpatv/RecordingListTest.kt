@@ -11,7 +11,6 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
@@ -19,16 +18,17 @@ class RecordingListTest {
     private fun recordings(total: Int) = (total downTo 1).map { Recording(id = it.toLong(), title = "", startAt = 0) }
 
     @Test
-    fun 消すと隣を返す() = runTest {
+    fun 消すと消す前の一覧を返す() = runTest {
         val list = RecordingList { recordings(25) }
         list.refresh()
         assertEquals(25, list.items.size)
-        // 後ろ (古いほう) が隣。いちばん古いものなら前
-        assertEquals(14L, list.remove(15))
-        assertEquals(2L, list.remove(1))
+        val before = list.items
+        // 隣は画面が消す前の並び (`RecordingGroups`) で決める
+        assertSame(before, list.remove(15))
+        assertEquals(24, list.remove(1).size)
         assertEquals(23, list.items.size)
         assertFalse(list.items.any { it.id == 15L })
-        assertNull(list.remove(99))
+        assertEquals(23, list.remove(99).size)
     }
 
     /** 読み直している最中に消したら、消す前に作られた答えに混ざって戻らない */

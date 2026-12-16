@@ -123,6 +123,12 @@ data class Recording(
     val cmReliable: Boolean = true,
     /** 選べる音声 (デュアルモノの主・副を見分ける・エンコードする音声を選ぶ。`DenpaAudio`)。番組表に無かった録画は空 */
     val audios: List<DenpaAudio> = emptyList(),
+    /**
+     * 番組 (シリーズ) のまとめるキーと番組名 (denpa のホームの「まとめて表示」と同じ。`RecordingGroups`)。
+     * 古い denpa (v2.78.0 より前) は送らない。そのときは 1 本だけの番組として並べる
+     */
+    val groupKey: String? = null,
+    val groupName: String? = null,
 )
 
 /** 追っかけで観るか (録画中で、追っかけのエンドポイントがある) */
@@ -137,7 +143,7 @@ val Recording.watched: Float?
     }
 
 /**
- * まだ観ていない (番組名の頭の点。ブラウザの denpa と同じ: 観終えた時刻も続きの位置も無い。途中まで観たものは観た割合のバーで分かる)
+ * まだ観ていない (番組名の先頭の点。ブラウザの denpa と同じ: 観終えた時刻も続きの位置も無い。途中まで観たものは観た割合のバーで分かる)
  */
 val Recording.unwatched: Boolean get() = watchedAt == JsonNull && resumeMs == null
 

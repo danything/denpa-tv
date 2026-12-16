@@ -50,7 +50,7 @@ internal fun EpisodeTitle(
     /** 前に組んだ幅 (px。まだ無ければ 0)。組むたびに書く */
     width: IntArray,
     modifier: Modifier = Modifier,
-    /** まだ観ていない (頭に点) */
+    /** まだ観ていない (先頭に点) */
     unwatched: Boolean = false,
 ) {
     // 字の大きさ・向き・字体が替わると、別の measurer になる (測り直す)

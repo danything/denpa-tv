@@ -12,6 +12,7 @@ import io.github.danything.denpatv.data.DenpaEvent
 import io.github.danything.denpatv.data.PlaybackOptions
 import io.github.danything.denpatv.data.Recording
 import io.github.danything.denpatv.data.RecordingList
+import io.github.danything.denpatv.data.Removed
 import io.github.danything.denpatv.data.Service
 import io.github.danything.denpatv.data.Unauthorized
 import io.github.danything.denpatv.data.denpaTooOld
@@ -96,13 +97,16 @@ class Repository(val app: DenpaApp, val base: URI, val token: String?) {
      */
     var guideReturn: GuidePlace? = null
 
-    /** 録画の一覧に戻ったときフォーカスする先 (再生の画面で消したときの隣) */
-    var focusOnReturn: Long? = null
+    /** 再生の画面で消した録画。録画の一覧に戻ったら、消す前の並びでその隣にフォーカスする */
+    var focusOnReturn: Removed? = null
 
-    /** 消した録画を手元の一覧から抜く。隣の id を返す */
-    fun forgetRecording(id: Long): Long? {
+    /** 「続きを視聴」(テレビのホーム) のリンクから観た録画。録画の一覧に戻ったら、この録画が入っているカードにフォーカスする */
+    var watchedOnReturn: Long? = null
+
+    /** 消した録画を手元の一覧から抜く。消した録画と消す前の一覧を返す (隣は一覧の画面が決める) */
+    fun forgetRecording(id: Long): Removed {
         app.scope.launch { app.watchNext.remove(id) }
-        return list.remove(id)
+        return Removed(id, list.remove(id))
     }
 
     /** 繋いだ denpa のバージョン (`api/health` の `version`)。確かめる前・届かなければ null */

@@ -114,7 +114,7 @@ private fun recordingAudioLabels(recording: Recording): List<String> =
     }.distinct()
 
 /**
- * 再生の画面 (録画・追っかけ) から録画を消す。消せたら一覧から抜き、戻ったときに隣の録画にフォーカスするようにして `onDeleted`
+ * 再生の画面 (録画・追っかけ) から録画を消す。消せたら一覧から抜き、戻ったときに隣のカードにフォーカスするようにして `onDeleted`
  * (一覧へ戻る)。録画中などで断られたら1行知らせる
  */
 fun CoroutineScope.deleteFromPlayer(
