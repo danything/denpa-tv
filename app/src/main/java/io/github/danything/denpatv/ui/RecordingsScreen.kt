@@ -460,7 +460,7 @@ private fun Hero(repo: Repository, card: GroupCard, description: String, offline
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("録画", style = MaterialTheme.typography.titleMedium, color = Palette.AccentBright)
-            Text(HERO_HINT, style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
+            Text(if (series != null) SERIES_HINT else HERO_HINT, style = MaterialTheme.typography.bodySmall, color = Palette.TextMuted)
             if (offline) Badge("denpa に繋がっていません", Palette.Reserved, Palette.Background)
             // 繋いだ denpa が古すぎる (Repository.checkVersion)。新しいバージョンの通知を押し出さないよう、余りの幅で切る
             repo.denpaWarning?.let {
@@ -523,9 +523,17 @@ private fun Hero(repo: Repository, card: GroupCard, description: String, offline
     }
 }
 
-/** 上の段の手引き。カードの番組名の先頭の水色の点 (`EpisodeTitle` の `unwatched`) が何かも一言 */
-private val HERO_HINT = buildAnnotatedString {
-    append("長押しで詳細 (説明・削除)   ")
+/**
+ * 上の段の手引き。カードの番組名の先頭の水色の点 (`EpisodeTitle` の `unwatched`) が何かも一言。
+ * 長押しの手引きは録画 1 本のカードだけに出す (まとめたカードの長押しは何もしない。`SERIES_HINT`)
+ */
+private val HERO_HINT = hint("長押しで詳細 (説明・削除)   ")
+
+/** まとめたカードにフォーカスしているときの手引き (効く操作だけ) */
+private val SERIES_HINT = hint("")
+
+private fun hint(action: String) = buildAnnotatedString {
+    append(action)
     withStyle(SpanStyle(color = Palette.AccentBright)) { append("●") }
     append(" まだ観ていない")
 }
