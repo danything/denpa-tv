@@ -199,11 +199,11 @@ fun RecordingsScreen(
         if (repo.recordings.isEmpty() || retry > 0 || repo.recordingsStale) {
             repo.recordingsStale = false
             val before = groups
-            // カードにフォーカスし直す画面なら、戻った先の録画にフォーカスがあるものと見なす (ライブから戻ったときは左のメニューのまま)
-            val had = focusedCard ?: lastFocused?.takeIf { takeFocus }
             guarded { repo.refreshRecordings() }
-            // 録り終えて番組にまとまった・1 本の番組が 2 本になったら、カードのキーが替わるので、その録画が入っているカードへ
-            settle(before, had)
+            // 録り終えて番組にまとまった・1 本の番組が 2 本になったら、カードのキーが替わるので、その録画が入っているカードへ。
+            // フォーカスの先は読み直したあとに取る。戻った先 (`watchedOnReturn` など) を入れ終えていて、読み直す間にリモコンで動かした位置も使える。
+            // ライブから戻ったときは左のメニューのまま
+            settle(before, focusedCard ?: lastFocused?.takeIf { takeFocus })
         }
     }
     // denpa の通知 (録画が増えた・エンコードが終わった・消えた、繋ぎ直した) で読み直す。続けて来たらまとめて1回 (1 秒待つ)。
@@ -398,7 +398,7 @@ private fun HeroArea(repo: Repository, groups: RecordingGroups, shownId: () -> L
         if (settled != shown.key) delay(HERO_SETTLE_MS)
         settled = shown.key
     }
-    /** 説明の頭の1行 (録画ごとに、取れるまで。説明の無い録画は空) */
+    /** 説明の冒頭の 1 行 (録画ごとに、取れるまで。説明の無い録画は空) */
     val descriptions = remember { mutableStateMapOf<Long, String>() }
     LaunchedEffect(settled) {
         val key = settled
@@ -443,7 +443,7 @@ private suspend fun prefetch(repo: Repository, cards: List<GroupCard>, key: Any,
 
 /**
  * 一覧の上の見出し (Google TV の「没入型の一覧」の上の段)。**フォーカスしている録画を大きく**: 番組名・局と放送日時と長さ・
- * ラベル (録画中・エンコード中・観た位置・形式)・説明の頭の1行。
+ * ラベル (録画中・エンコード中・観た位置・形式)・説明の冒頭の 1 行。
  * まとめたカードは番組名・「N 本・未視聴 M 本」と最新の回の日時。
  * いちばん上の1行は画面の名前と手引き、denpa が古すぎるときの1行、新しいバージョンの通知 (一覧の頭の段から上キーでフォーカスが移る)。
  * 高さは決めておく (録画ごとに行の数が違っても、下の一覧が上下に動かないように)
