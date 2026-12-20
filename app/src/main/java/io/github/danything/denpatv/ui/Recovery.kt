@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import io.github.danything.denpatv.data.Reconnect
 import io.github.danything.denpatv.data.StallWatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,10 +35,10 @@ class ReconnectPlan(
 /**
  * **繋ぎ直しの最中の様子と、待っているタイマー。** ブラウザの denpa の `reconnect` にあたる (data/Reconnect.kt)。
  *
- * - 見つけたら (エラー・ストリームが終わった・止まった) `Reconnect.delayMs` だけ待って `ReconnectPlan.reload`。待っている間も前の映像は残る
+ * - 見つけたら (エラー・ストリームが終わった・止まった) `Reconnect.delayMs` だけ待って (映したあとにライブが終わったら待たずに) `ReconnectPlan.reload`。待っている間も前の映像は残る
  *   (Media3 は面を消さない)。`active` の間は幕が「繋ぎ直しています」を出す (`LoadingVeil`。1.5 秒待ってから)
  * - 次の映像が出たら (`pictured`) 数え直す。局を替えた・画面がリクエストし直した (`requested`) ら、待っている繋ぎ直しは捨てる
- * - 映したあとにライブが終わったのが続いたら、待ちを伸ばす (`restarted`)
+ * - 映したあとにライブが終わったのが続いたら、待ちを伸ばす (`restarted`。初めは待たない)
  * - **裏に回っている間は繋ぎ直さない** (`started`。戻れば画面がリクエストし直す)。止めている (一時停止) 間は、動かしたときに繋ぎ直す
  * - 繋ぎ直すたびに、理由を logcat に1行 (`Log.i`、タグ `denpa`)。チューナーのドライバ・denpa・アプリのどこで切れたかを追うため
  */
@@ -95,14 +96,16 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
     }
 
     /**
-     * 映したあとにライブが終わった (denpa が番組の替わり目で作り直した)。このあとの `retry` の待ちを決める —
-     * **続けて来たら** (`Reconnect.RESTART_CALM_MS`) 前より長く待つ (ブラウザのライブの `restart` と同じ)
+     * 映したあとにライブが終わった (denpa が番組の替わり目で作り直した)。このあとの `retry` に渡す待ち (ミリ秒) を返す。
+     * 間が空いていれば待たず、**続けて来たら** (`Reconnect.RESTART_CALM_MS`) 前より長く待つ (ブラウザのライブの `restart` と同じ)
      */
-    fun restarted() {
+    fun restarted(): Long {
         val now = SystemClock.uptimeMillis()
         restarts = Reconnect.restartAttempts(restartedAt?.let { now - it }, restarts)
         restartedAt = now
-        attempts = maxOf(attempts, restarts)
+        // 失敗したら、いま待つ時間 (`restartDelayMs`) の次から倍々に待つ
+        attempts = maxOf(attempts, restarts - 1)
+        return Reconnect.restartDelayMs(restarts)
     }
 
     /**
@@ -132,9 +135,10 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
 
     /**
      * 繋ぎ直す (待ってから)。繋ぎ直すことにした・もう待っている・あとで繋ぎ直すなら true。
-     * 諦めた (`verdict` が直らないもの・回数を使い切った) なら false (画面は理由を出す)
+     * 諦めた (`verdict` が直らないもの・回数を使い切った) なら false (画面は理由を出す)。
+     * `waitMs` は待つ時間 (ライブの作り直しの `restarted`)。無ければ失敗の回数から決める (`Reconnect.delayMs`)
      */
-    fun retry(reason: String, verdict: Reconnect.Verdict = Reconnect.Verdict.Retry): Boolean {
+    fun retry(reason: String, verdict: Reconnect.Verdict = Reconnect.Verdict.Retry, waitMs: Long? = null): Boolean {
         if (job != null) return true
         if (!Reconnect.shouldRetry(verdict, plan.stream, attempts, few)) {
             Log.i(TAG, "繋ぎ直しません (${plan.label}): $reason。続けて $attempts 回失敗")
@@ -147,21 +151,25 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
             deferred = reason to verdict
             return true
         }
-        val wait = Reconnect.delayMs(attempts)
-        attempts++
+        val wait = waitMs ?: Reconnect.delayMs(attempts)
+        // 待たずにリクエストし直したもの (ライブの作り直し) は失敗に数えない。それが失敗したら 1 秒から待つ (ブラウザも同じ)
+        if (wait > 0) attempts++
         if (verdict == Reconnect.Verdict.RetryFew || verdict == Reconnect.Verdict.Busy) few++
         if (!active) {
             active = true
             since = SystemClock.uptimeMillis()
         }
-        Log.i(TAG, "繋ぎ直します (${plan.label}): $reason。${attempts} 回目、${wait} ms 待つ")
-        job = scope.launch {
+        Log.i(TAG, "繋ぎ直します (${plan.label}): $reason。" + if (wait > 0) "$attempts 回目、$wait ms 待つ" else "待たずにリクエストし直す")
+        // 待ちが 0 でも、中身が先に動いて job を消してから終わった Job が入ることのないよう、入れてから動かす
+        val next = scope.launch(start = CoroutineStart.LAZY) {
             delay(wait)
             job = null
             if (!started) return@launch
             firing = true
             plan.reload(player)
         }
+        job = next
+        next.start()
         return true
     }
 
