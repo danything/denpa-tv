@@ -714,10 +714,10 @@ fun rememberPlayer(
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state != Player.STATE_ENDED || !recovery.plan.endedIsLost) return
-                // 映したあとに終わったのは denpa の入れ替え (続けて来たら待ちを伸ばす)。映る前に終わったのは、エンコードを断られたのかもしれない (何度か)
-                if (recovery.pictured) recovery.restarted()
+                // 映したあとに終わったのは denpa の入れ替え (すぐリクエストし直し、続けて来たら待ちを伸ばす)。映る前に終わったのは、エンコードを断られたのかもしれない (何度か)
+                val wait = if (recovery.pictured) recovery.restarted() else null
                 val verdict = if (recovery.pictured) Reconnect.Verdict.Retry else Reconnect.Verdict.RetryFew
-                if (!recovery.retry("ended ストリームが終わった (映して ${recovery.playedSeconds()} 秒)", verdict)) error = EMPTY_STREAM_MESSAGE
+                if (!recovery.retry("ended ストリームが終わった (映して ${recovery.playedSeconds()} 秒)", verdict, wait)) error = EMPTY_STREAM_MESSAGE
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = recovery.onPlayWhenReady(playWhenReady)
             override fun onRenderedFirstFrame() = recovery.onPictured()

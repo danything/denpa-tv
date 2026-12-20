@@ -40,12 +40,19 @@ object Reconnect {
     const val RESTART_CALM_MS = 30_000L
 
     /**
-     * 映したあとにライブが終わったとき、何回失敗したものとして待つか (`delayMs` に渡す)。`sinceLastMs` は前に終わってからの長さ
-     * (初めてなら null)、`last` は前に終わったときの回数。間が空いていれば 0 (1 秒)、続けて来たら前の次 (倍々に伸ばす)。
+     * 映したあとにライブが終わったのを、続けて何回目と数えるか。`sinceLastMs` は前に終わってからの長さ
+     * (初めてなら null)、`last` は前に終わったときの回数。間が空いていれば 0、続けて来たら前の次 (待ちは `restartDelayMs`)。
      * 失敗の回数は映れば 0 に戻るので、こちらは別に数える
      */
     fun restartAttempts(sinceLastMs: Long?, last: Int): Int =
         if (sinceLastMs == null || sinceLastMs >= RESTART_CALM_MS) 0 else last + 1
+
+    /**
+     * 映したあとにライブが終わったとき、リクエストし直すまで待つ時間 (ミリ秒)。`restarts` は `restartAttempts` の値。
+     * 間が空いていれば待たない (denpa の docs/api.md のとおり、閉じたらすぐ同じ局をリクエストし直す。ブラウザの `restart` と同じ)。
+     * 続けて来たら 1・2・4 秒…と倍々に伸ばす
+     */
+    fun restartDelayMs(restarts: Int): Long = if (restarts <= 0) 0 else delayMs(restarts - 1)
 
     /** `attempts` 回失敗したあと、次に繋ぎ直すまで待つ時間。0 回目は `RETRY_FIRST_MS` */
     fun delayMs(attempts: Int): Long {

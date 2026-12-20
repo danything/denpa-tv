@@ -24,12 +24,17 @@ class ReconnectTest {
 
     @Test
     fun ライブの作り直しは30秒以内に続いたら待ちを伸ばす() {
-        // 初めて・間が空いていれば 1 秒
+        // 初めて・間が空いていれば 0 回目
         assertEquals(0, Reconnect.restartAttempts(null, 0))
         assertEquals(0, Reconnect.restartAttempts(30_000, 3))
-        // 続けて来たら前の次 (2・4 秒…)
+        // 続けて来たら前の次
         assertEquals(1, Reconnect.restartAttempts(5_000, 0))
         assertEquals(2, Reconnect.restartAttempts(29_999, 1))
+    }
+
+    @Test
+    fun ライブの作り直しは待たずにリクエストし直し続けたら1秒から倍々() {
+        assertEquals(listOf(0L, 1_000L, 2_000L, 4_000L, 8_000L, 10_000L), (0..5).map(Reconnect::restartDelayMs))
     }
 
     @Test

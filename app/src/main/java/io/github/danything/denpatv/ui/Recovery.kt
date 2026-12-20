@@ -95,14 +95,15 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
     }
 
     /**
-     * 映したあとにライブが終わった (denpa が番組の替わり目で作り直した)。このあとの `retry` の待ちを決める —
-     * **続けて来たら** (`Reconnect.RESTART_CALM_MS`) 前より長く待つ (ブラウザのライブの `restart` と同じ)
+     * 映したあとにライブが終わった (denpa が番組の替わり目で作り直した)。このあとの `retry` に渡す待ち (ミリ秒) を返す。
+     * 間が空いていれば待たず、**続けて来たら** (`Reconnect.RESTART_CALM_MS`) 前より長く待つ (ブラウザのライブの `restart` と同じ)
      */
-    fun restarted() {
+    fun restarted(): Long {
         val now = SystemClock.uptimeMillis()
         restarts = Reconnect.restartAttempts(restartedAt?.let { now - it }, restarts)
         restartedAt = now
         attempts = maxOf(attempts, restarts)
+        return Reconnect.restartDelayMs(restarts)
     }
 
     /**
@@ -132,9 +133,10 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
 
     /**
      * 繋ぎ直す (待ってから)。繋ぎ直すことにした・もう待っている・あとで繋ぎ直すなら true。
-     * 諦めた (`verdict` が直らないもの・回数を使い切った) なら false (画面は理由を出す)
+     * 諦めた (`verdict` が直らないもの・回数を使い切った) なら false (画面は理由を出す)。
+     * `waitMs` は待つ時間 (ライブの作り直しの `restarted`)。無ければ失敗の回数から決める (`Reconnect.delayMs`)
      */
-    fun retry(reason: String, verdict: Reconnect.Verdict = Reconnect.Verdict.Retry): Boolean {
+    fun retry(reason: String, verdict: Reconnect.Verdict = Reconnect.Verdict.Retry, waitMs: Long? = null): Boolean {
         if (job != null) return true
         if (!Reconnect.shouldRetry(verdict, plan.stream, attempts, few)) {
             Log.i(TAG, "繋ぎ直しません (${plan.label}): $reason。続けて $attempts 回失敗")
@@ -147,7 +149,7 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
             deferred = reason to verdict
             return true
         }
-        val wait = Reconnect.delayMs(attempts)
+        val wait = waitMs ?: Reconnect.delayMs(attempts)
         attempts++
         if (verdict == Reconnect.Verdict.RetryFew || verdict == Reconnect.Verdict.Busy) few++
         if (!active) {
