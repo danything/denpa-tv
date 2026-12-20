@@ -103,7 +103,8 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
         val now = SystemClock.uptimeMillis()
         restarts = Reconnect.restartAttempts(restartedAt?.let { now - it }, restarts)
         restartedAt = now
-        attempts = maxOf(attempts, restarts)
+        // 失敗したら、いま待つ時間 (`restartDelayMs`) の次から倍々に待つ
+        attempts = maxOf(attempts, restarts - 1)
         return Reconnect.restartDelayMs(restarts)
     }
 
@@ -158,7 +159,7 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
             active = true
             since = SystemClock.uptimeMillis()
         }
-        Log.i(TAG, "繋ぎ直します (${plan.label}): $reason。${attempts} 回目、${wait} ms 待つ")
+        Log.i(TAG, "繋ぎ直します (${plan.label}): $reason。" + if (wait > 0) "$attempts 回目、$wait ms 待つ" else "待たずにリクエストし直す")
         // 待ちが 0 でも、中身が先に動いて job を消してから終わった Job が入ることのないよう、入れてから動かす
         val next = scope.launch(start = CoroutineStart.LAZY) {
             delay(wait)
