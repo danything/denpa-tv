@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import io.github.danything.denpatv.data.Reconnect
 import io.github.danything.denpatv.data.StallWatch
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,10 +35,10 @@ class ReconnectPlan(
 /**
  * **繋ぎ直しの最中の様子と、待っているタイマー。** ブラウザの denpa の `reconnect` にあたる (data/Reconnect.kt)。
  *
- * - 見つけたら (エラー・ストリームが終わった・止まった) `Reconnect.delayMs` だけ待って `ReconnectPlan.reload`。待っている間も前の映像は残る
+ * - 見つけたら (エラー・ストリームが終わった・止まった) `Reconnect.delayMs` だけ待って (映したあとにライブが終わったら待たずに) `ReconnectPlan.reload`。待っている間も前の映像は残る
  *   (Media3 は面を消さない)。`active` の間は幕が「繋ぎ直しています」を出す (`LoadingVeil`。1.5 秒待ってから)
  * - 次の映像が出たら (`pictured`) 数え直す。局を替えた・画面がリクエストし直した (`requested`) ら、待っている繋ぎ直しは捨てる
- * - 映したあとにライブが終わったのが続いたら、待ちを伸ばす (`restarted`)
+ * - 映したあとにライブが終わったのが続いたら、待ちを伸ばす (`restarted`。初めは待たない)
  * - **裏に回っている間は繋ぎ直さない** (`started`。戻れば画面がリクエストし直す)。止めている (一時停止) 間は、動かしたときに繋ぎ直す
  * - 繋ぎ直すたびに、理由を logcat に1行 (`Log.i`、タグ `denpa`)。チューナーのドライバ・denpa・アプリのどこで切れたかを追うため
  */
@@ -150,20 +151,24 @@ class Recovery(private val player: ExoPlayer, private val scope: CoroutineScope,
             return true
         }
         val wait = waitMs ?: Reconnect.delayMs(attempts)
-        attempts++
+        // 待たずにリクエストし直したもの (ライブの作り直し) は失敗に数えない。それが失敗したら 1 秒から待つ (ブラウザも同じ)
+        if (wait > 0) attempts++
         if (verdict == Reconnect.Verdict.RetryFew || verdict == Reconnect.Verdict.Busy) few++
         if (!active) {
             active = true
             since = SystemClock.uptimeMillis()
         }
         Log.i(TAG, "繋ぎ直します (${plan.label}): $reason。${attempts} 回目、${wait} ms 待つ")
-        job = scope.launch {
+        // 待ちが 0 でも、中身が先に動いて job を消してから終わった Job が入ることのないよう、入れてから動かす
+        val next = scope.launch(start = CoroutineStart.LAZY) {
             delay(wait)
             job = null
             if (!started) return@launch
             firing = true
             plan.reload(player)
         }
+        job = next
+        next.start()
         return true
     }
 

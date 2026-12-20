@@ -49,7 +49,7 @@ object Reconnect {
 
     /**
      * 映したあとにライブが終わったとき、リクエストし直すまで待つ時間 (ミリ秒)。`restarts` は `restartAttempts` の値。
-     * 間が空いていれば待たない (denpa の docs/api.md のとおり、閉じたらすぐ同じ局をリクエストし直す。ブラウザの `restart` と同じ)。
+     * 間が空いていれば待たない。denpa の docs/api.md は、閉じたらすぐ同じ局をリクエストし直すよう求めている (ブラウザの `restart` と同じ)。
      * 続けて来たら 1・2・4 秒…と倍々に伸ばす
      */
     fun restartDelayMs(restarts: Int): Long = if (restarts <= 0) 0 else delayMs(restarts - 1)
