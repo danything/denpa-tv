@@ -17,23 +17,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # AGP 9.4 は JDK 17 以上。CI は 25 でビルドする
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '25'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # Android SDK はランナーに入っている。足りない platform は AGP が取ってくる
       # checkLicenses: 設定の「ライセンス」の一覧 (assets の licenses/licenses.json) がリリースの APK に入る依存と合っているか
       - name: Licenses / lint / unit tests / debug APK
         run: ./gradlew checkLicenses lintDebug testDebugUnitTest assembleDebug --console=plain
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: denpa-tv-debug
           path: app/build/outputs/apk/debug/*.apk
       - if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: reports
           path: app/build/reports/
@@ -73,14 +73,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.code == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: needs.changes.outputs.code == 'true'
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '25'
       - if: needs.changes.outputs.code == 'true'
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - if: needs.changes.outputs.code == 'true'
         name: Build APKs
         # lintVital (縮める版に付く lint の致命の分) は外してビルドだけにする。lint は build の列の lintDebug が全部の検査でやっている。
@@ -89,7 +89,7 @@ jobs:
       # 手順の名前は scripts/wait-apks.sh が見ている (emulator の列はこれが終わるのを待つ)
       - if: needs.changes.outputs.code == 'true'
         name: Upload smoke-apks
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-apks
           retention-days: 7
@@ -134,7 +134,7 @@ jobs:
         run: echo "文書だけの変更なので飛ばします"
       # 要るのは scripts/smoke-run.sh だけ
       - if: env.RUN == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: scripts
       # android-emulator-runner の README のとおり
@@ -149,7 +149,7 @@ jobs:
       # 「Error on ZipFile unknown archive」で起き上がれないことがあった。場所はランナーの ANDROID_HOME (式の env からは読めない)
       - if: env.RUN == 'true'
         name: AVD cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: avd-cache
         with:
           path: |
@@ -161,7 +161,7 @@ jobs:
           key: avd-android-tv-${{ matrix.api-level }}-${{ matrix.arch }}-4c-2g-img
       - if: env.RUN == 'true' && steps.avd-cache.outputs.cache-hit != 'true'
         name: Create AVD snapshot
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api-level }}
           target: android-tv
@@ -181,7 +181,7 @@ jobs:
         timeout-minutes: 27
         env:
           GH_TOKEN: ${{ github.token }}
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api-level }}
           target: android-tv
@@ -197,7 +197,7 @@ jobs:
           script: SMOKE_STOP_EMULATOR=1 SMOKE_WAIT_APKS=apks bash scripts/smoke-run.sh apks/app/build/outputs/apk/minified/app-minified.apk apks/smoke/build/outputs/apk/minified/smoke-minified.apk smoke-results
       # 通っても落ちても切られても残す (logcat・JUnit の出力・止まったところの画面)
       - if: always() && env.RUN == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: emulator-${{ matrix.api-level }}
           path: |
