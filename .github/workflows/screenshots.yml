@@ -22,12 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '25'
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           # CI の流れのキャッシュを読むだけ (ここからは書かない)
           cache-read-only: true
@@ -50,7 +50,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       # CI の emulator (API 36) の列が取っておいた像とスナップショットを使う (読むだけ。中身と鍵は ci.yml と同じ)
       - name: AVD cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.android/avd/*
@@ -58,7 +58,7 @@ jobs:
             /usr/local/lib/android/sdk/system-images/android-36/android-tv/x86_64
           key: avd-android-tv-36-x86_64-4c-2g-img
       - name: Shoot
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36
           target: android-tv
@@ -94,7 +94,7 @@ jobs:
           fi
           ls -l shots
       - if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: shots
           path: shots/
