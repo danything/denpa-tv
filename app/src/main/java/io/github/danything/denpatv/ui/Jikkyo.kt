@@ -118,9 +118,9 @@ fun householdJikkyo(services: List<Service>): Boolean = services.any { it.jikkyo
  * @param channel この局 (録画) の実況のチャンネル。無ければ null
  * @param household 世帯の設定で実況がオンか (`householdJikkyo`)。オフならボタンを出さない
  * @param past 過去ログから取るところ (録画・追っかけ)。ライブは null
- * @param official 公式のニコニコ実況のコメントも受ける (ライブだけ。ブラウザと同じく追っかけと録画では受けない)。
- *   denpa は連携しているかを返さないので、ライブではいつも載せる。連携していない世帯はサーバが `unlinked` を返し、
- *   NX-Jikkyo が取り込んだ公式のコメントをそのまま流す
+ * @param official 公式のニコニコ実況のコメントも受ける (ライブと追っかけ。ブラウザと同じ)。連携しているかによらず載せる。
+ *   v2.81.0 以降の denpa は、連携していない世帯のぶんも受けて返す。それより前の denpa は `unlinked` を返し、
+ *   公式のコメントは NX-Jikkyo が取り込んだものを流す
  * @param air いま映しているコマの放送時刻
  */
 @Composable
@@ -226,6 +226,7 @@ fun rememberRecordingJikkyo(
         air = made?.first ?: AirClock { null },
         onChange = onChange,
         past = made?.second,
+        official = receives,
         onUnauthorized = onUnauthorized,
     )
 }

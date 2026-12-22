@@ -21,7 +21,7 @@ import java.util.WeakHashMap
  * 控えは画面のスレッドと読むスレッドの両方から触るので、鍵を掛ける。
  *
  * - ライブ・追っかけ (`receives`) は `api/jikkyo/feed` から受ける (`JikkyoLive`)。最初の返事に直近 15 分が入るので、
- *   追っかけの過去ログに入る前の 10 分もここで埋まる。ライブは公式のニコニコ実況のコメントも同じ呼び出しで受ける (`official`)
+ *   追っかけの過去ログに入る前の 10 分もここで埋まる。公式のニコニコ実況のコメントも同じ呼び出しで受ける (`official`)
  * - 録画・追っかけは `api/jikkyo/kakolog` から取る (`kakolog`)。録画は開いたときに全区間、10 分より新しい所は 5 分おきに取り足す
  * - 読めなくなったら `down` (操作の列の「実況」に「(いまは読めません)」を添える。通知は出さない)。過去ログが読めない、
  *   または hub に繋がらず公式からも受けていないとき (NX-Jikkyo が止まっていても hub に書かれたものは流れる)
@@ -73,7 +73,7 @@ class JikkyoFeed(
      * 局を替えた・オン/オフを替えた。替わったら繋ぎ直す。局が替わったら控えも捨てる。
      * @param channel 実況のチャンネル。実況の無い局・世帯の設定がオフなら null
      * @param on 流すか (端末の設定がオンのとき)
-     * @param official 公式のニコニコ実況のコメントも受ける (ライブだけ)
+     * @param official 公式のニコニコ実況のコメントも受ける (ライブと追っかけ)
      */
     fun set(channel: String?, on: Boolean, official: Boolean = false) {
         val active = on && channel != null
