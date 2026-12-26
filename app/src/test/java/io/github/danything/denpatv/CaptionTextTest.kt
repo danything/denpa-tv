@@ -167,7 +167,7 @@ class CaptionTextTest {
     }
 
     @Test
-    fun generatedPages() {
+    fun 音声から作った字幕を名前で見分ける() {
         fun generated(language: String) = CaptionPages.parse("""{"v":1,"pages":[]$language}""")!!.generated
         assertTrue(generated(""","language":{"index":1,"code":"jpn","label":"日本語 (自動生成)"}"""))
         assertFalse(generated(""","language":{"index":1,"code":"jpn","label":"日本語"}"""))
