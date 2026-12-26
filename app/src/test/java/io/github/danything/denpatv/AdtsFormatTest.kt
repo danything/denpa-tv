@@ -13,6 +13,7 @@ import androidx.media3.extractor.ts.TsExtractor
 import androidx.media3.extractor.ts.TsPayloadReader
 import io.github.danything.denpatv.ui.AdtsFormatReader
 import io.github.danything.denpatv.ui.RawTsPayloadReaderFactory
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -157,6 +158,22 @@ class AdtsFormatTest {
         )
         assertEquals(listOf(48_000, 44_100), track.formats.map { it.sampleRate })
         assertEquals(4, track.samples.size)
+    }
+
+    @Test
+    fun チャンネルの並びが_0_なら_2_チャンネルとして伝える() {
+        // 放送のデュアルモノ。並びは AAC の中の PCE に書いてある
+        val dual = adts(rate = 3, channels = 0)
+        val track = run(
+            pes(0, aligned = true, dual, dual),
+            pes(3840, aligned = true, stereo, stereo),
+            pes(7680, aligned = true, mono, mono),
+            pes(11520, aligned = true, dual, dual),
+        )
+        // ステレオとの間では出し直さない
+        assertEquals(listOf(2, 1, 2), track.formats.map { it.channelCount })
+        assertArrayEquals(byteArrayOf(0x11, 0x90.toByte()), track.formats.first().initializationData.single())
+        assertEquals(8, track.samples.size)
     }
 
     @Test
