@@ -332,6 +332,8 @@ fun rememberCaptionPages(
     var pages by remember { mutableStateOf<CaptionPages?>(null) }
 
     LaunchedEffect(path) {
+        // 前の録画の印を残さない
+        state.generated = false
         val url = repo.url(path)?.let { URI(it) } ?: return@LaunchedEffect
         repeat(PAGES_TRIES) {
             val response = try {
