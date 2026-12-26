@@ -205,7 +205,12 @@ private fun JsonObject.string(key: String) = primitive(key)?.takeIf { it.isStrin
 /**
  * エンコード済みの録画の字幕まるごと (`GET api/recordings/<id>/captions.json`)。`atMs` は動画の頭からのミリ秒で、並びは時刻の順
  */
-class CaptionPages(private val atMs: LongArray, private val pages: List<CaptionPage>) {
+class CaptionPages(
+    private val atMs: LongArray,
+    private val pages: List<CaptionPage>,
+    /** denpa が音声から作った字幕か (`language.label` が「日本語 (自動生成)」。denpa の docs/api.md「録画の字幕」) */
+    val generated: Boolean = false,
+) {
     val size: Int get() = pages.size
 
     /**
@@ -244,7 +249,8 @@ class CaptionPages(private val atMs: LongArray, private val pages: List<CaptionP
                 val page = parseCaptionPage(e["page"]) ?: return@mapNotNull null
                 Math.round(at * 1000) to page
             }.sortedBy { it.first }
-            return CaptionPages(LongArray(entries.size) { entries[it].first }, entries.map { it.second })
+            val label = (obj["language"] as? JsonObject)?.string("label").orEmpty()
+            return CaptionPages(LongArray(entries.size) { entries[it].first }, entries.map { it.second }, label.endsWith("(自動生成)"))
         }
     }
 }

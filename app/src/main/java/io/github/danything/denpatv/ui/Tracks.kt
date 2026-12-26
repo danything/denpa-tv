@@ -43,16 +43,22 @@ class TrackControls(
     val selectedAudio: Int,
     val toggleSubtitles: () -> Unit,
     val nextAudio: () -> Unit,
+    /** 音声から作った字幕か (`CaptionState.generated`) */
+    val generated: Boolean = false,
 ) {
     /** 操作の列に足すボタン (出すものが無ければ空)。`jikkyo` (実況と、コメントの一覧のボタン) は「字幕」の隣に置く */
     fun controls(vararg jikkyo: Control?): List<Control> = buildList {
-        if (hasText) add(Control(if (subtitles) "字幕 オン" else "字幕 オフ", on = subtitles, icon = R.drawable.ic_subtitles) { toggleSubtitles() })
+        if (hasText) add(Control(subtitlesText(subtitles, generated), on = subtitles, icon = R.drawable.ic_subtitles) { toggleSubtitles() })
         jikkyo.filterNotNull().forEach(::add)
         if (audio.size >= 2) {
             add(Control(audio.getOrNull(selectedAudio)?.label ?: "音声", icon = R.drawable.ic_audio) { nextAudio() })
         }
     }
 }
+
+/** 字幕のボタンと、切り替えたときの通知の文言。音声から作った字幕は聞き間違いがあるので、出している間はそう書く */
+internal fun subtitlesText(on: Boolean, generated: Boolean): String =
+    if (!on) "字幕 オフ" else if (generated) "字幕 オン (自動生成)" else "字幕 オン"
 
 /**
  * @param captions denpa から受け取る字幕 (`rememberRawCaptions`・`rememberCaptionPages`)。選べる字幕があると言われたらボタンを出す
@@ -115,7 +121,7 @@ fun rememberTracks(
         selectedAudio = selectedAudio,
         toggleSubtitles = {
             scope.launch { repo.app.settings.setSubtitles(!subtitles) }
-            onChange(if (subtitles) "字幕 オフ" else "字幕 オン")
+            onChange(subtitlesText(!subtitles, captions.generated))
         },
         nextAudio = {
             val next = choices[(selectedAudio + 1) % choices.size]
@@ -131,6 +137,7 @@ fun rememberTracks(
             }
             onChange("音声 ${track.label}")
         },
+        generated = captions.generated,
     )
 }
 
