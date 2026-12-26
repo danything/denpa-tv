@@ -46,6 +46,7 @@ class RawTsPayloadReaderFactory(
  *   立っていない PES は `AdtsReader` にそのまま渡す
  * - チャンネルの並びが 0 (AAC の中の PCE に書いてある。放送のデュアルモノはこれ) なら、2 チャンネルとして伝える。
  *   `AdtsReader` が作る 0 チャンネルの `Format` のままでは、Android のソフトウェアのデコーダ (`c2.android.aac.decoder`) が始められず、再生が止まる
+ *   PCE は読まない。2 チャンネルでない並び (ARIB の 2/1・2/2) も 2 チャンネルと伝える。その音で確かめてはいない
  * - 作り直した `AdtsReader` が出す `Format` には、最初の `Format` と同じ id を付ける (同じトラックの形式が替わったものとして扱わせる)
  * - PTS の無い PES では、`AdtsReader` に `packetStarted` を渡さない。Media3 1.11.1 の `AdtsReader` は渡された時刻をそのまま入れ、
  *   その PES の中でフレームが終わると `readSample` の `checkState(timeUs != C.TIME_UNSET)` で例外になる (denpa-tv#146)。
