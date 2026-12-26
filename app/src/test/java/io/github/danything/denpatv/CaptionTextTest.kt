@@ -165,4 +165,13 @@ class CaptionTextTest {
         assertNull(CaptionPages.parse("""{"v":2,"pages":[]}"""))
         assertNull(CaptionPages.parse("not json"))
     }
+
+    @Test
+    fun generatedPages() {
+        fun generated(language: String) = CaptionPages.parse("""{"v":1,"pages":[]$language}""")!!.generated
+        assertTrue(generated(""","language":{"index":1,"code":"jpn","label":"日本語 (自動生成)"}"""))
+        assertFalse(generated(""","language":{"index":1,"code":"jpn","label":"日本語"}"""))
+        // 名前の無い字幕
+        assertFalse(generated(""))
+    }
 }
