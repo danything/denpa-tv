@@ -44,6 +44,9 @@ class RawTsPayloadReaderFactory(
  *
  * - ヘッダを見るのは、data_alignment_indicator が立っている (PES の先頭が ADTS のフレームの先頭にそろっている) PES だけ。
  *   立っていない PES は `AdtsReader` にそのまま渡す
+ * - チャンネルの並びが 0 (AAC の中の PCE に書いてある。放送のデュアルモノはこれ) なら、2 チャンネルとして伝える。
+ *   `AdtsReader` が作る 0 チャンネルの `Format` のままでは、Android のソフトウェアのデコーダ (`c2.android.aac.decoder`) が始められず、再生が止まる
+ *   PCE は読まない。2 チャンネルでない並び (ARIB の 2/1・2/2) も 2 チャンネルと伝える。その音で確かめてはいない
  * - 作り直した `AdtsReader` が出す `Format` には、最初の `Format` と同じ id を付ける (同じトラックの形式が替わったものとして扱わせる)
  * - PTS の無い PES では、`AdtsReader` に `packetStarted` を渡さない。Media3 1.11.1 の `AdtsReader` は渡された時刻をそのまま入れ、
  *   その PES の中でフレームが終わると `readSample` の `checkState(timeUs != C.TIME_UNSET)` で例外になる (denpa-tv#146)。
@@ -138,16 +141,19 @@ class AdtsFormatReader(private val make: () -> AdtsReader) : ElementaryStreamRea
     private inner class Announcing(private val out: TrackOutput) : TrackOutput by out {
         override fun format(format: Format) {
             if (format.sampleMimeType != MimeTypes.AUDIO_AAC) return out.format(format)
-            announced = format.initializationData.firstOrNull()?.let(::ascKey)
+            val asc = format.initializationData.firstOrNull()?.let(::stereoIfUnset)
+            announced = asc?.let(::ascKey)
             val id = formatId ?: format.id.also { formatId = it }
-            out.format(if (format.id == id) format else format.buildUpon().setId(id).build())
+            val next = format.buildUpon().setId(id)
+            if (format.channelCount == 0 && asc != null) next.setChannelCount(2).setInitializationData(listOf(asc))
+            out.format(next.build())
         }
     }
 
     companion object {
         /**
          * ADTS ヘッダ (`data` の今の位置から) のサンプリング周波数の番号とチャンネルの並びを、1 つの値にまとめる。
-         * ADTS の同期語で始まっていない・4 バイトに満たなければ null。`data` の位置は動かさない
+         * チャンネルの並びの 0 は 2 とみなす。ADTS の同期語で始まっていない・4 バイトに満たなければ null。`data` の位置は動かさない
          */
         fun adtsKey(data: ParsableByteArray): Int? {
             if (data.bytesLeft() < 4) return null
@@ -160,7 +166,7 @@ class AdtsFormatReader(private val make: () -> AdtsReader) : ElementaryStreamRea
             val b3 = bytes[at + 3].toInt() and 0xFF
             val rate = (b2 shr 2) and 0x0F
             val channels = ((b2 and 0x01) shl 2) or (b3 shr 6)
-            return (rate shl 4) or channels
+            return (rate shl 4) or if (channels == 0) 2 else channels
         }
 
         /** AudioSpecificConfig (`AdtsReader` が `Format` に付けるもの) から、`adtsKey` と同じ値を取り出す */
@@ -171,6 +177,12 @@ class AdtsFormatReader(private val make: () -> AdtsReader) : ElementaryStreamRea
             val rate = ((a0 and 0x07) shl 1) or (a1 shr 7)
             val channels = (a1 shr 3) and 0x0F
             return (rate shl 4) or channels
+        }
+
+        /** AudioSpecificConfig のチャンネルの並びが 0 なら 2 にしたもの。0 でなければそのまま */
+        private fun stereoIfUnset(asc: ByteArray): ByteArray {
+            if (asc.size < 2 || (asc[1].toInt() shr 3) and 0x0F != 0) return asc
+            return asc.copyOf().also { it[1] = (it[1].toInt() or (2 shl 3)).toByte() }
         }
     }
 }
